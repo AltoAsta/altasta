@@ -409,7 +409,7 @@
   </div>
 
   <header>
-    <h1>🏅 ALTO & ASTA Manager — Gestione Allenamenti <span id="appVersione" style="font-size:11px; font-weight:700; background:#e7f0fa; color:#0d3b66; border:1px solid #cfd8e3; border-radius:10px; padding:2px 8px; vertical-align:middle;">v85</span></h1>
+    <h1>🏅 ALTO & ASTA Manager — Gestione Allenamenti <span id="appVersione" style="font-size:11px; font-weight:700; background:#e7f0fa; color:#0d3b66; border:1px solid #cfd8e3; border-radius:10px; padding:2px 8px; vertical-align:middle;">v86</span></h1>
     <div class="user-info">
       <span id="userInfoSpan">👤 <b id="coachNameDisplay"></b></span>
       <button id="btnTema" title="Cambia tema chiaro/scuro">🌙</button>
@@ -531,6 +531,13 @@
       <div class="card">
         <h2><span id="homeSaluto">Benvenuto</span>, <span id="homeCoachName"></span>!</h2>
         <p class="hint" id="homeIntroHint">Scegli un atleta dalla dashboard: si apre subito la sua scheda.</p>
+        <div id="ckRigaOggi" style="display:none; margin-top:10px; padding:8px 10px; border:1px solid var(--bordo-2); border-radius:9px; font-size:13px; display:flex; align-items:center; justify-content:space-between; gap:10px; flex-wrap:wrap;">
+          <span id="ckOggiRiepilogo"></span>
+          <span style="display:flex; align-items:center; gap:6px; flex-wrap:wrap;">
+            <button class="small" id="btnCheckinOggi" style="margin:0; padding:6px 10px; background:#e7f0fa; color:#0d3b66; border:1px solid #cfd8e3; font-size:12px;">Modifica</button>
+            <button class="small" id="btnPromemoria" style="margin:0; padding:6px 10px; background:#f4f7fa; color:#52606d; border:1px solid #dbe3ec; font-size:12px;">⏰ Promemoria</button>
+          </span>
+        </div>
         <div class="row" id="homeAtletaSelectContainer" style="display:none; margin-top:10px; max-width:400px;">
           <div>
             <label>Seleziona Atleta</label>
@@ -622,13 +629,6 @@
         </div>
       </div>
 
-      <div class="card" id="cardCheckin" style="display:none;">
-        <h2>🙋 Check-in di oggi</h2>
-        <div id="ckOggiRiepilogo" class="hint" style="margin:0 0 10px;"></div>
-        <button class="primary" id="btnCheckinOggi" style="margin-top:0;">Compila check-in</button>
-        <button class="small" id="btnPromemoria" style="margin-left:8px; background:#e7f0fa; color:#0d3b66; border:1px solid #cfd8e3;">⏰ Promemoria giornaliero</button>
-        <p class="hint" id="ckStato"></p>
-      </div>
     </section>
 
     <section id="view-atleti">
@@ -1932,7 +1932,7 @@ function enterApp() {
     document.getElementById('filtroSedutaContainer').style.display = 'none';
     document.getElementById('stAtletaContainer').style.display = 'none';
     document.getElementById('homeAtletaSelectContainer').style.display = 'none';
-    document.getElementById('cardCheckin').style.display = 'block';
+    const rigaCk = document.getElementById('ckRigaOggi'); if(rigaCk) rigaCk.style.display = 'flex';
     document.getElementById('cardCalendarioAtleta').style.display = 'block';
     mostraCheckinObbligatorio();
     proponiValutazioneRpe();
@@ -1948,7 +1948,7 @@ function enterApp() {
     document.getElementById('filtroSedutaContainer').style.display = 'block';
     document.getElementById('stAtletaContainer').style.display = 'block';
     document.getElementById('homeAtletaSelectContainer').style.display = 'none';
-    document.getElementById('cardCheckin').style.display = 'none';
+    const rigaCkOff = document.getElementById('ckRigaOggi'); if(rigaCkOff) rigaCkOff.style.display = 'none';
     document.getElementById('cardCalendarioAtleta').style.display = 'none';
     document.querySelector('.tab[data-view="assegna"]').textContent = '📅 Assegna';
     const users = getUsers();
@@ -2036,7 +2036,7 @@ function loadData(){
   }catch(e){ console.warn(e); db = normalizzaDati(null); }
 }
 
-const VERSIONE = '85';
+const VERSIONE = '86';
 
 const TIPI_STANDARD = ['Riscaldamento', 'Mobilità', 'Velocità', 'Rincorsa', 'Tecnica di salto', 'Pliometria', 'Forza', 'Gara / Test', 'Recupero', 'Ostacoli', 'Reattività', 'Propriocezione', 'Tempo di Reazione'];
 
@@ -7474,10 +7474,10 @@ async function cloudSalvaCheckin(ck){
 
 /* ===== check-in: stato nella Home e modale unica ===== */
 function renderCheckinAtleta(){
-  const card = document.getElementById('cardCheckin');
-  if(!card) return;
-  if(!isAthleteMode){ card.style.display = 'none'; return; }
-  card.style.display = 'block';
+  const riga = document.getElementById('ckRigaOggi');
+  if(!riga) return;
+  if(!isAthleteMode){ riga.style.display = 'none'; return; }
+  riga.style.display = 'flex';
 
   const ck = checkinDiOggi(currentAthleteId);
   const w = ck ? punteggioWellness(ck) : null;
@@ -7485,14 +7485,14 @@ function renderCheckinAtleta(){
   const btn = document.getElementById('btnCheckinOggi');
 
   if(ck){
-    if(box) box.innerHTML = 'Fatto oggi · sonno ' + (ck.sonno || '—') + ' · dolore ' + (ck.dolore || '—') +
+    if(box) box.innerHTML = '🙋 Check-in di oggi: sonno ' + (ck.sonno || '—') + ' · dolore ' + (ck.dolore || '—') +
       ' · stress ' + (ck.stress || '—') + ' · umore ' + (ck.umore || '—') +
-      (w !== null ? ' · wellness <b>' + w + '/20</b>' : '') +
-      (ck.note ? '<br><i>' + esc(ck.note) + '</i>' : '');
-    if(btn) btn.textContent = 'Modifica il check-in di oggi';
+      (w !== null ? ' · <b>wellness ' + w + '/20</b>' : '') +
+      (ck.note ? ' · <i>' + esc(ck.note) + '</i>' : '');
+    if(btn) btn.textContent = 'Modifica';
   } else {
-    if(box) box.textContent = 'Oggi non hai ancora compilato il check-in: servono quattro tocchi.';
-    if(btn) btn.textContent = 'Compila il check-in';
+    if(box) box.textContent = '🙋 Check-in di oggi non ancora compilato.';
+    if(btn) btn.textContent = 'Compila';
   }
 }
 
