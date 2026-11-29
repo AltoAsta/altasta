@@ -409,7 +409,7 @@
   </div>
 
   <header>
-    <h1>🏅 ALTO & ASTA Manager — Gestione Allenamenti <span id="appVersione" style="font-size:11px; font-weight:700; background:#e7f0fa; color:#0d3b66; border:1px solid #cfd8e3; border-radius:10px; padding:2px 8px; vertical-align:middle;">v87</span></h1>
+    <h1>🏅 ALTO & ASTA Manager — Gestione Allenamenti <span id="appVersione" style="font-size:11px; font-weight:700; background:#e7f0fa; color:#0d3b66; border:1px solid #cfd8e3; border-radius:10px; padding:2px 8px; vertical-align:middle;">v88</span></h1>
     <div class="user-info">
       <span id="userInfoSpan">👤 <b id="coachNameDisplay"></b></span>
       <button id="btnTema" title="Cambia tema chiaro/scuro">🌙</button>
@@ -2036,7 +2036,7 @@ function loadData(){
   }catch(e){ console.warn(e); db = normalizzaDati(null); }
 }
 
-const VERSIONE = '87';
+const VERSIONE = '88';
 
 const TIPI_STANDARD = ['Riscaldamento', 'Mobilità', 'Velocità', 'Rincorsa', 'Tecnica di salto', 'Pliometria', 'Forza', 'Gara / Test', 'Recupero', 'Ostacoli', 'Reattività', 'Propriocezione', 'Tempo di Reazione'];
 
@@ -6503,8 +6503,29 @@ let sharesCache = [];           // copia locale delle condivisioni
 let cloudTimer = null;
 let saltaLoadData = false;
 
+/* progetto Supabase predefinito: la chiave pubblica (publishable/anon) è fatta
+   per stare nel browser e i dati sono protetti dalle regole RLS.
+   Si può sempre sostituire dal pannello "Configura cloud". */
+const CLOUD_PREDEFINITO = {
+  url: 'https://fnegaunzycxhkaokabmv.supabase.co',
+  key: 'sb_publishable_Z6na6FgYiv6Ihi97Tmrhng_hxMv46ZT',
+  tabelle: true
+};
+
 function cloudCfg(){
-  try{ return JSON.parse(localStorage.getItem(CLOUD_CFG)) || {}; }catch(e){ return {}; }
+  let salvata = {};
+  try{ salvata = JSON.parse(localStorage.getItem(CLOUD_CFG)) || {}; }catch(e){ salvata = {}; }
+
+  // se l'utente ha scelto di staccare il cloud, resta staccato
+  if(localStorage.getItem('altasta_cloud_off') === '1') return salvata;
+
+  if(salvata.url && salvata.key) return salvata;
+  return Object.assign({}, CLOUD_PREDEFINITO, salvata);
+}
+
+function configPredefinitaInUso(){
+  const c = cloudCfg();
+  return !!(c.url === CLOUD_PREDEFINITO.url && c.key === CLOUD_PREDEFINITO.key && localStorage.getItem('altasta_cloud_off') !== '1');
 }
 function setCloudCfg(c){ localStorage.setItem(CLOUD_CFG, JSON.stringify(c)); }
 function cloudAttivo(){ const c = cloudCfg(); return !!(c.url && c.key); }
@@ -7414,6 +7435,7 @@ document.getElementById('btnCloudSalva').onclick = () => {
   const key = document.getElementById('cloudKey').value.trim();
   if(!url || !key){ alert('Servono URL del progetto e chiave pubblica (anon).'); return; }
   const tabelle = document.getElementById('cloudTabelle');
+  localStorage.removeItem('altasta_cloud_off');
   setCloudCfg({ url: url, key: key, tabelle: !!(tabelle && tabelle.checked) });
   aggiornaPannelloCloud();
   aggiornaFormAtletaCloud();
@@ -7423,6 +7445,7 @@ document.getElementById('btnCloudSalva').onclick = () => {
 document.getElementById('btnCloudReset').onclick = () => {
   if(!confirm('Rimuovere la configurazione cloud da questo browser? I dati locali restano.')) return;
   localStorage.removeItem(CLOUD_CFG);
+  localStorage.setItem('altasta_cloud_off', '1');
   sessioneCloudSalva(null);
   aggiornaPannelloCloud();
   aggiornaFormAtletaCloud();
