@@ -409,7 +409,7 @@
   </div>
 
   <header>
-    <h1>🏅 ALTO & ASTA Manager — Gestione Allenamenti <span id="appVersione" style="font-size:11px; font-weight:700; background:#e7f0fa; color:#0d3b66; border:1px solid #cfd8e3; border-radius:10px; padding:2px 8px; vertical-align:middle;">v80</span></h1>
+    <h1>🏅 ALTO & ASTA Manager — Gestione Allenamenti <span id="appVersione" style="font-size:11px; font-weight:700; background:#e7f0fa; color:#0d3b66; border:1px solid #cfd8e3; border-radius:10px; padding:2px 8px; vertical-align:middle;">v81</span></h1>
     <div class="user-info">
       <span id="userInfoSpan">👤 <b id="coachNameDisplay"></b></span>
       <button id="btnTema" title="Cambia tema chiaro/scuro">🌙</button>
@@ -433,6 +433,20 @@
     <button class="tab" data-view="stats">Statistiche</button>
     <button class="tab" data-view="dati">Dati</button>
   </nav>
+
+  <div id="modalRpe" style="display:none; position:fixed; inset:0; background:rgba(10,20,30,.55); z-index:9994; align-items:center; justify-content:center; padding:16px;">
+    <div class="modal-scuro" style="background:var(--superficie); border-radius:14px; padding:18px; max-width:460px; width:100%; box-shadow:0 20px 50px rgba(0,0,0,.25);">
+      <h2 style="margin:0 0 4px; font-size:16px;">💬 Com'è andata?</h2>
+      <p class="hint" id="rpeSessioneInfo" style="margin:0 0 10px;"></p>
+      <p class="hint" style="margin:0 0 8px;">Quanto è stata dura la seduta? 1 = molto facile, 10 = massimo.</p>
+      <div id="rpeChips" style="display:grid; grid-template-columns:repeat(5, 1fr); gap:6px;"></div>
+      <p class="hint" id="rpeStato" style="margin:8px 0 0; min-height:16px;"></p>
+      <div style="display:flex; gap:8px; margin-top:10px;">
+        <button class="primary" id="btnSalvaRpe" style="margin:0; flex:1;">Salva</button>
+        <button class="small" id="btnDopoRpe" style="margin:0; background:#e3e9f0; color:#52606d; flex:0 0 auto;">Dopo</button>
+      </div>
+    </div>
+  </div>
 
   <div id="modalCloud" style="display:none; position:fixed; inset:0; background:rgba(10,20,30,.55); z-index:9995; align-items:center; justify-content:center; padding:16px;">
     <div class="modal-scuro" style="background:var(--superficie); border-radius:14px; padding:18px; max-width:520px; width:100%; box-shadow:0 20px 50px rgba(0,0,0,.25); max-height:88vh; overflow:auto;">
@@ -1929,6 +1943,7 @@ function enterApp() {
     document.getElementById('cardCheckin').style.display = 'block';
     document.getElementById('cardCalendarioAtleta').style.display = 'block';
     mostraCheckinObbligatorio();
+    proponiValutazioneRpe();
     document.getElementById('homeCheckinRiepilogo').style.display = 'none';
     document.querySelector('.tab[data-view="assegna"]').textContent = '📅 I miei allenamenti';
     document.getElementById('userInfoSpan').innerHTML = `🏃‍♂️ <b>${nomeAtleta(currentAthleteId)}</b>`;
@@ -2022,7 +2037,7 @@ function loadData(){
   }catch(e){ console.warn(e); db = normalizzaDati(null); }
 }
 
-const VERSIONE = '80';
+const VERSIONE = '81';
 
 const TIPI_STANDARD = ['Riscaldamento', 'Mobilità', 'Velocità', 'Rincorsa', 'Tecnica di salto', 'Pliometria', 'Forza', 'Gara / Test', 'Recupero', 'Ostacoli', 'Reattività', 'Propriocezione', 'Tempo di Reazione'];
 
@@ -2554,7 +2569,7 @@ function renderBlocchiUI(containerId, blocchi) {
           <input class="b-durata" type="text" placeholder="12:30" value="${inputDurata(b.durata)}" oninput="updateSummary('${containerId}')">
         </div>
         <div class="blocco-field field-rpe">
-          <label>RPE</label>
+          <label>RPE previsto</label>
           <div style="display:flex; align-items:center; gap:6px;">
             <input class="b-rpe" type="number" placeholder="5" value="${b.rpe||''}" oninput="updateSummary('${containerId}')" style="width:56px; flex:0 0 56px;">
             <span class="block-load-display" style="font-weight:700; font-size:12px; color:#52606d; white-space:nowrap;">${getSemaforo(caricoIniziale, 'block')} ${caricoIniziale}</span>
@@ -3300,7 +3315,7 @@ function renderStoricoAssegnati(){
     const quota = quotaSessione(x);
     const blocchi = x.blocchi || [];
     const durata = blocchi.reduce((t, b) => t + (+b.durata || 0), 0);
-    const carico = blocchi.reduce((t, b) => t + (+b.durata || 0) * (+b.rpe || 0), 0) * quota;
+    const carico = caricoDiSessione(x);
     const esito = (x.completamento === 'parziale')
       ? '<span class="pill" style="background:#fff3cd; color:#856404; font-weight:700;">parziale ' + Math.round(quota * 100) + '%</span>'
       : '<span class="pill" style="background:#e6f4ea; color:#1e6b34; font-weight:700;">completata</span>';
@@ -3500,14 +3515,14 @@ function renderAssigned(){
   const assigned=db.sessions.filter(s=>s.stato==='pianificata').sort((a,b)=>a.data.localeCompare(b.data) || nomeAtleta(a.atletaId).localeCompare(nomeAtleta(b.atletaId))).filter(s=>!filtro||s.atletaId===filtro);
   assigned.forEach(s=>{
     const tipi = s.blocchi.map(testoBlocco).join(' + ');
-    const durataTot = s.blocchi.reduce((sum,b)=>sum+(b.durata||0),0); const caricoTot = s.blocchi.reduce((sum,b)=>sum+(b.durata||0)*(b.rpe||0),0);
+    const durataTot = durataDiSessione(s); const caricoTot = caricoDiSessione(s);
     const azioni = isAthleteMode
       ? '<span class="pill grey">sola lettura</span> ' + pulsanteCommenti(s.id)
       : (s.completamento
           ? '<span class="pill" style="background:#e6f4ea; color:#1e6b34; font-weight:700;">completata</span> ' + pulsanteCommenti(s.id)
           : pulsanteCommenti(s.id) + `<button class="ok small" data-apri="${s.id}" data-mode="completa">Completa</button><button class="small" data-apri="${s.id}" data-mode="modifica">Modifica</button><button class="del" data-del-plan="${s.id}">✕</button>`);
     const tr=document.createElement('tr');
-    tr.innerHTML=`<td>${esc(s.data)}</td><td>${esc(nomeAtleta(s.atletaId))}</td><td><b>${esc(s.planName||'Personalizzato')}</b><br><span style="font-size:11px; color:#7b8794;">${esc(tipi)}</span></td><td>${testoDurata(durataTot)}</td><td>${getSemaforo(caricoTot, 'session')} ${Math.round(caricoTot)}</td><td style="white-space:nowrap;">${azioni}</td>`;
+    tr.innerHTML=`<td>${esc(s.data)}</td><td>${esc(nomeAtleta(s.atletaId))}</td><td><b>${esc(s.planName||'Personalizzato')}</b><br><span style="font-size:11px; color:#7b8794;">${esc(tipi)}</span></td><td>${testoDurata(durataTot)}</td><td>${getSemaforo(caricoTot, 'session')} ${Math.round(caricoTot)}${caricoStimato(s) ? ' <span style="font-size:10px; color:#9aa7b4;">stimato</span>' : ''}</td><td style="white-space:nowrap;">${azioni}</td>`;
     t.appendChild(tr);
   });
   if(!assigned.length){ const tr=document.createElement('tr'); tr.innerHTML=`<td colspan="6" style="color:#7b8794;text-align:center">${isAthleteMode ? 'Nessun allenamento da svolgere' : 'Nessun allenamento assegnato'}</td>`; t.appendChild(tr); }
@@ -3830,6 +3845,28 @@ function applicaEsitoCompletamento(s, esito, quota){
   return s;
 }
 
+function durataDiSessione(s){
+  return (s && s.blocchi ? s.blocchi : []).reduce((t, b) => t + (+b.durata || 0), 0);
+}
+
+function rpePercepito(s){
+  const v = +((s || {}).rpeAtleta);
+  return (v >= 1 && v <= 10) ? v : null;
+}
+
+// carico = durata x RPE. Usa il percepito dall'atleta se c'è, altrimenti il previsto.
+function caricoDiSessione(s){
+  if(!s) return 0;
+  const quota = quotaSessione(s);
+  const durata = durataDiSessione(s);
+  const percepito = rpePercepito(s);
+  if(percepito !== null) return durata * percepito * quota;
+  if(!s.blocchi) return 0;
+  return s.blocchi.reduce((t, b) => t + (+b.durata || 0) * (+b.rpe || 0), 0) * quota;
+}
+
+function caricoStimato(s){ return rpePercepito(s) === null; }
+
 function quotaSessione(s){
   const q = s ? +s.quota : 1;
   return (isFinite(q) && q > 0 && q <= 1) ? q : 1;
@@ -3857,9 +3894,30 @@ function acwrSerie(atletaId, valore, elenco){
   return { acuto: Math.round(acuto), cronico: Math.round(cronico), ratio: ratio === null ? null : Math.round(ratio * 100) / 100 };
 }
 
+function acwrSerieSessioni(atletaId, valore, elenco){
+  const oggi = new Date();
+  const base = new Date(oggi.getFullYear(), oggi.getMonth(), oggi.getDate());
+  const g7 = new Date(base.getTime() - 6 * 86400000);
+  const g28 = new Date(base.getTime() - 27 * 86400000);
+
+  let acuto = 0, totale = 0;
+  (elenco || db.sessions || [])
+    .filter(s => s.atletaId === atletaId && s.stato !== 'pianificata')
+    .forEach(s => {
+      const d = dataLocale(s.data);
+      if(d < g28 || d > base) return;
+      const v = valore(s);
+      totale += v;
+      if(d >= g7) acuto += v;
+    });
+
+  const cronico = totale / 4;
+  return { acuto: Math.round(acuto), cronico: Math.round(cronico), ratio: cronico > 0 ? Math.round(acuto / cronico * 100) / 100 : null };
+}
+
 function calcolaAcwr(atletaId){
   return {
-    carico: acwrSerie(atletaId, b => (+b.durata || 0) * (+b.rpe || 0)),
+    carico: acwrSerieSessioni(atletaId, s => caricoDiSessione(s)),
     salti: acwrSerie(atletaId, b => +b.salti || 0),
     contatti: acwrSerie(atletaId, b => (+b.salti || 0) + (+b.contatti || 0))
   };
@@ -3926,7 +3984,7 @@ function renderLoadChart(atletaId){
   for(let i=11;i>=0;i--){
     const inizio=new Date(lunedi.getFullYear(),lunedi.getMonth(),lunedi.getDate()-7*i); const fine=new Date(inizio.getFullYear(),inizio.getMonth(),inizio.getDate()+7);
     const dentro=db.sessions.filter(s=>s.atletaId===atletaId && s.stato==='completata' && (()=>{const d=dataLocale(s.data);return d>=inizio&&d<fine;})());
-    const load=dentro.reduce((t,s)=>t+s.blocchi.reduce((sum,b)=>sum+(b.durata||0)*(b.rpe||0),0),0); weeks.push({inizio,load,n:dentro.length});
+    const load=dentro.reduce((t,s)=>t+caricoDiSessione(s),0); weeks.push({inizio,load,n:dentro.length});
   }
   const max=Math.max(...weeks.map(w=>w.load),1); const W=640,H=220,P=48, step=(W-2*P)/weeks.length, bw=step*0.65;
   let svg=`<svg viewBox="0 0 ${W} ${H}" width="100%" style="background:#fff;border:1px solid #e3e9f0;border-radius:8px">`;
@@ -5025,8 +5083,11 @@ function calcolaAnalisi(atletaId, settimane){
   let totMinuti = 0, totCarico = 0;
   sedute.forEach(s => {
     const quota = quotaSessione(s);
+    const percepito = rpePercepito(s);
     (s.blocchi || []).forEach(b => {
-      const min = (+b.durata || 0) * quota, rpe = +b.rpe || 0, carico = min * rpe;
+      const min = (+b.durata || 0) * quota;
+      const rpe = percepito !== null ? percepito : (+b.rpe || 0);
+      const carico = min * rpe;
       const tipo = b.tipo || '—';
       if(!perTipo[tipo]) perTipo[tipo] = { minuti: 0, carico: 0, n: 0 };
       perTipo[tipo].minuti += min; perTipo[tipo].carico += carico; perTipo[tipo].n++;
@@ -5663,7 +5724,7 @@ function analisiAderenza(atletaId, settimane){
   const previste = db.sessions.filter(s => s.atletaId === atletaId && s.stato === 'pianificata' && dataLocale(s.data) >= inizio);
   const svolte = db.sessions.filter(s => s.atletaId === atletaId && s.stato !== 'pianificata' && dataLocale(s.data) >= inizio);
 
-  const carico = s => (s.blocchi || []).reduce((t, b) => t + (+b.durata || 0) * (+b.rpe || 0), 0) * quotaSessione(s);
+  const carico = s => caricoDiSessione(s);
   const previsto = previste.reduce((t, s) => t + carico(s), 0);
   const fatto = svolte.reduce((t, s) => t + carico(s), 0);
   const parziali = svolte.filter(s => s.completamento === 'parziale').length;
@@ -5825,7 +5886,7 @@ function renderPreviewModelli(list, origine, boxId, btnId, azioneExtra){
         ${(m.correzioni && m.correzioni.length) ? '<div style="background:#fffbe6; border:1px solid #f0d58c; border-radius:8px; padding:8px 10px; margin:8px 0; font-size:12px;"><b>Correzioni applicate</b><ul style="margin:6px 0 6px 18px;">' + m.correzioni.map(x => '<li>' + esc(x) + '</li>').join('') + '</ul><button class="small" data-undo="' + i + '">↩︎ Annulla correzione</button></div>' : ''}
         ${m.obiettivo ? '<p style="margin:0 0 4px; font-size:12px; color:#0d3b66;"><b>Obiettivo:</b> ' + esc(m.obiettivo) + '</p>' : ''}
         <p class="hint" style="margin-top:0;">${esc(m.note || '')}</p>
-        <table><thead><tr><th>Tipo</th><th>Tipologia</th><th>Serie</th><th>Tempo</th><th>RPE</th><th>Rec. ripetute</th><th>Rec. fine ripetute</th><th>Focus</th></tr></thead><tbody>
+        <table><thead><tr><th>Tipo</th><th>Tipologia</th><th>Serie</th><th>Tempo</th><th>RPE prev.</th><th>Rec. ripetute</th><th>Rec. fine ripetute</th><th>Focus</th></tr></thead><tbody>
         ${m.blocchi.map(b => {
           const toccato = (m.correzioni || []).some(x => String(x).indexOf(String(b.tipo)) === 0);
           return `<tr${toccato ? ' style="background:#fffbe6;"' : ''}><td>${esc(b.tipo)}</td><td>${esc(b.ripetuta || '—')}</td><td>${b.serie || '—'}</td><td>${testoDurata(b.durata)}</td><td>${b.rpe}</td><td>${esc(b.recupero || '—')}</td><td>${esc(b.recuperoFine || '—')}</td><td>${esc(b.focus || '')}${b.razionale ? `<div style="font-size:11px; color:#7b8794; font-style:italic; margin-top:2px;">${esc(b.razionale)}</div>` : ''}</td></tr>`;
@@ -7200,7 +7261,57 @@ const SQL_SETUP = [
 "end;",
 "$fc$;",
 "",
-"grant execute on function public.atleta_commento(text, text, text, text) to anon, authenticated;"
+"grant execute on function public.atleta_commento(text, text, text, text) to anon, authenticated;",
+"",
+"create or replace function public.atleta_rpe(p_codice text, p_pin text, p_sessione text, p_rpe int)",
+"returns boolean",
+"language plpgsql security definer set search_path = public, extensions",
+"as $fr$",
+"declare",
+"  v_hash text; v_coach uuid; v_data jsonb; v_ath jsonb; v_id text; v_sess jsonb;",
+"begin",
+"  if p_rpe is null or p_rpe < 1 or p_rpe > 10 then return false; end if;",
+"",
+"  v_hash := 'sha256:' || encode(digest(coalesce(p_pin, ''), 'sha256'), 'hex');",
+"  select cd.coach_id, cd.data into v_coach, v_data",
+"  from public.coach_data cd",
+"  where exists (",
+"    select 1 from jsonb_array_elements(coalesce(cd.data->'athletes', '[]'::jsonb)) a",
+"    where lower(coalesce(a->>'codice', '')) = lower(coalesce(p_codice, ''))",
+"      and coalesce(a->>'password', '') in (v_hash, coalesce(p_pin, ''))",
+"  ) limit 1;",
+"  if v_data is null then return false; end if;",
+"",
+"  select a into v_ath from jsonb_array_elements(coalesce(v_data->'athletes', '[]'::jsonb)) a",
+"   where lower(coalesce(a->>'codice', '')) = lower(coalesce(p_codice, '')) limit 1;",
+"  v_id := v_ath->>'id';",
+"",
+"  select s into v_sess from jsonb_array_elements(coalesce(v_data->'sessions', '[]'::jsonb)) s",
+"   where s->>'id' = p_sessione limit 1;",
+"  if v_sess is null or (v_sess->>'atletaId') <> v_id then return false; end if;",
+"",
+"  update public.coach_data cd",
+"     set data = jsonb_set(cd.data, '{sessions}', (",
+"           select jsonb_agg(",
+"             case when e->>'id' = p_sessione",
+"               then e || jsonb_build_object(",
+"                      'rpeAtleta', p_rpe,",
+"                      'rpeQuando', to_char(now() at time zone 'utc', 'YYYY-MM-DD\"T\"HH24:MI:SS\"Z\"'))",
+"               else e end)",
+"           from jsonb_array_elements(coalesce(cd.data->'sessions', '[]'::jsonb)) e)),",
+"         updated_at = now()",
+"   where cd.coach_id = v_coach;",
+"",
+"  begin",
+"    update public.sessions set rpe_atleta = p_rpe where id = p_sessione and coach_id = v_coach;",
+"  exception when undefined_column then null;",
+"  end;",
+"",
+"  return true;",
+"end;",
+"$fr$;",
+"",
+"grant execute on function public.atleta_rpe(text, text, text, int) to anon, authenticated;"
 ].join('\n');
 
 /* --- pannello di configurazione del cloud (schermata di accesso) --- */
@@ -8019,7 +8130,7 @@ function serieCaricoSettimane(settimane, atletaId){
   const lun = lunediDi(new Date());
   const out = [];
   const iso = d => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
-  const caricoBlocchi = x => (x.blocchi || []).reduce((t, b) => t + (+b.durata || 0) * (+b.rpe || 0), 0);
+  const caricoBlocchi = x => caricoDiSessione(x);
 
   for(let i = n - 1; i >= 0; i--){
     const inizio = new Date(lun.getFullYear(), lun.getMonth(), lun.getDate() - 7 * i);
@@ -8093,6 +8204,96 @@ function etichetteTabella(idTbody){
 function etichetteTabellePrincipali(){
   ['tblCheckinSquadra','tblAssigned','tblStoricoAssegnati','tblGare','tblSedute','tblTest',
    'tblStaging','tblCarico','tblAcwr','tblPeriodo','tblCalAtleta','tblCalendario','tblAudit'].forEach(etichetteTabella);
+}
+
+/* ===== RPE percepito dall'atleta (fine seduta) ===== */
+let rpeSessioneCorrente = null;
+let rpeGiaProposto = false;
+
+function seduteDaValutare(){
+  if(!isAthleteMode) return [];
+  const limite = new Date(Date.now() - 6 * 86400000);
+  return (db.sessions || [])
+    .filter(x => x.atletaId === currentAthleteId)
+    .filter(x => x.stato && x.stato !== 'pianificata')
+    .filter(x => dataLocale(x.data) >= limite)
+    .filter(x => rpePercepito(x) === null)
+    .sort((a, b) => String(b.data).localeCompare(String(a.data)));
+}
+
+function apriValutazioneRpe(sessioneId){
+  const s = (db.sessions || []).filter(x => x.id === sessioneId)[0] || seduteDaValutare()[0];
+  if(!s) return;
+  rpeSessioneCorrente = s.id;
+  const modal = document.getElementById('modalRpe');
+  const info = document.getElementById('rpeSessioneInfo');
+  if(info) info.textContent = 'Seduta del ' + s.data + (s.planName ? ' · ' + s.planName : '') + ' · ' + durataDiSessione(s) + ' minuti';
+  const chips = document.getElementById('rpeChips');
+  if(chips){
+    chips.innerHTML = [1,2,3,4,5,6,7,8,9,10].map(v =>
+      '<button type="button" class="ck-v" data-rpe="' + v + '" style="width:100%; height:44px;">' + v + '</button>').join('');
+  }
+  const stato = document.getElementById('rpeStato');
+  if(stato) stato.textContent = '';
+  if(modal) modal.style.display = 'flex';
+}
+
+function chiudiValutazioneRpe(){
+  const modal = document.getElementById('modalRpe');
+  if(modal) modal.style.display = 'none';
+  rpeSessioneCorrente = null;
+}
+
+async function salvaRpeAtleta(){
+  const chips = document.querySelectorAll('#rpeChips .ck-v.sel');
+  const stato = document.getElementById('rpeStato');
+  if(!chips.length){ if(stato) stato.textContent = 'Scegli un valore da 1 a 10.'; return; }
+  const valore = +chips[0].dataset.rpe;
+  const id = rpeSessioneCorrente;
+  if(!id) return;
+
+  const sessione = (db.sessions || []).filter(x => x.id === id)[0];
+  if(sessione){ sessione.rpeAtleta = valore; sessione.rpeQuando = new Date().toISOString(); }
+
+  if(cloudAttivo() && cloudAtleta && credenzialiAtleta.codice){
+    try{ await cloudRpeAtleta(id, valore); }
+    catch(e){ if(stato) stato.textContent = 'Non riesco a inviarlo: ' + messaggioCloud(e.message); return; }
+  } else {
+    saveData();
+  }
+
+  chiudiValutazioneRpe();
+  renderAll();
+  const box = document.getElementById('homeAvvisi');
+  if(box) box.textContent = '';
+}
+
+document.getElementById('rpeChips').addEventListener('click', e => {
+  const b = (e.target && e.target.closest) ? e.target.closest('.ck-v') : null;
+  if(!b) return;
+  const tutti = document.querySelectorAll('#rpeChips .ck-v');
+  for(let i = 0; i < tutti.length; i++) tutti[i].classList.remove('sel');
+  b.classList.add('sel');
+});
+
+document.getElementById('btnSalvaRpe').onclick = salvaRpeAtleta;
+document.getElementById('btnDopoRpe').onclick = () => { rpeGiaProposto = true; chiudiValutazioneRpe(); };
+
+function proponiValutazioneRpe(){
+  if(!isAthleteMode || rpeGiaProposto) return;
+  const lista = seduteDaValutare();
+  if(!lista.length) return;
+  rpeGiaProposto = true;
+  setTimeout(() => apriValutazioneRpe(lista[0].id), 700);
+}
+
+async function cloudRpeAtleta(sessioneId, rpe){
+  return await cloudRichiesta('POST', '/rest/v1/rpc/atleta_rpe', {
+    p_codice: credenzialiAtleta.codice,
+    p_pin: credenzialiAtleta.pin,
+    p_sessione: sessioneId,
+    p_rpe: rpe
+  }, { noAuth: true });
 }
 
 function renderDashboard(){
@@ -8286,7 +8487,7 @@ function metricaMese(atletaId, anno, mese){
   const svolte = (db.sessions || []).filter(x => x.atletaId === atletaId && x.stato !== 'pianificata' && dentro(x.data));
   const previste = (db.sessions || []).filter(x => x.atletaId === atletaId && x.stato === 'pianificata' && dentro(x.data));
 
-  const caricoS = x => (x.blocchi || []).reduce((t, b) => t + (+b.durata || 0) * (+b.rpe || 0), 0) * quotaSessione(x);
+  const caricoS = x => caricoDiSessione(x);
   const durataS = x => (x.blocchi || []).reduce((t, b) => t + (+b.durata || 0), 0);
   const contattiS = x => (x.blocchi || []).reduce((t, b) => t + (+b.salti || 0) + (+b.contatti || 0), 0);
   const rpeS = x => {
@@ -8453,7 +8654,7 @@ function tabellaBlocchiStampa(blocchi){
 function schedaSessioneStampa(x){
   const blocchi = x.blocchi || [];
   const durata = blocchi.reduce((t, b) => t + (+b.durata || 0), 0);
-  const carico = Math.round(blocchi.reduce((t, b) => t + (+b.durata || 0) * (+b.rpe || 0), 0) * quotaSessione(x));
+  const carico = Math.round(caricoDiSessione(x));
   const parziale = x.completamento === 'parziale';
   const esito = x.stato === 'pianificata' ? 'da svolgere' : (parziale ? 'parziale ' + Math.round(quotaSessione(x) * 100) + '%' : 'svolta');
   return '<div class="seduta">' +
