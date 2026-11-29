@@ -409,7 +409,7 @@
   </div>
 
   <header>
-    <h1>🏅 ALTO & ASTA Manager — Gestione Allenamenti <span id="appVersione" style="font-size:11px; font-weight:700; background:#e7f0fa; color:#0d3b66; border:1px solid #cfd8e3; border-radius:10px; padding:2px 8px; vertical-align:middle;">v82</span></h1>
+    <h1>🏅 ALTO & ASTA Manager — Gestione Allenamenti <span id="appVersione" style="font-size:11px; font-weight:700; background:#e7f0fa; color:#0d3b66; border:1px solid #cfd8e3; border-radius:10px; padding:2px 8px; vertical-align:middle;">v84</span></h1>
     <div class="user-info">
       <span id="userInfoSpan">👤 <b id="coachNameDisplay"></b></span>
       <button id="btnTema" title="Cambia tema chiaro/scuro">🌙</button>
@@ -436,10 +436,11 @@
 
   <div id="modalRpe" style="display:none; position:fixed; inset:0; background:rgba(10,20,30,.55); z-index:9994; align-items:center; justify-content:center; padding:16px;">
     <div class="modal-scuro" style="background:var(--superficie); border-radius:14px; padding:18px; max-width:460px; width:100%; box-shadow:0 20px 50px rgba(0,0,0,.25);">
-      <h2 style="margin:0 0 4px; font-size:16px;">💬 Com'è andata?</h2>
+      <h2 style="margin:0 0 4px; font-size:16px;">✅ Check-out: com'è andata?</h2>
       <p class="hint" id="rpeSessioneInfo" style="margin:0 0 10px;"></p>
       <p class="hint" style="margin:0 0 8px;">Quanto è stata dura la seduta? 1 = molto facile, 10 = massimo.</p>
       <div id="rpeChips" style="display:grid; grid-template-columns:repeat(5, 1fr); gap:6px;"></div>
+      <div style="margin-top:12px;"><label>Nota (facoltativa)</label><input id="rpeNota" placeholder="es. fastidio al tendine, gambe pesanti..."></div>
       <p class="hint" id="rpeStato" style="margin:8px 0 0; min-height:16px;"></p>
       <div style="display:flex; gap:8px; margin-top:10px;">
         <button class="primary" id="btnSalvaRpe" style="margin:0; flex:1;">Salva</button>
@@ -600,7 +601,6 @@
           <p class="hint" id="homeCheckinRiepilogo"></p>
         </div>
       </div>
-    </section>
 
       <div class="card" id="cardCalendarioAtleta" style="display:none;">
         <h2>🗓️ Calendario gare</h2>
@@ -624,16 +624,8 @@
 
       <div class="card" id="cardCheckin" style="display:none;">
         <h2>🙋 Check-in di oggi</h2>
-        <p class="hint">1 = pessimo, 5 = ottimo. Serve all'allenatore per capire come stai prima di programmare.</p>
-        <div class="grid">
-          <div><label>Sonno</label><input id="ckSonno" type="number" min="1" max="5" placeholder="1-5"></div>
-          <div><label>Dolore muscolare</label><input id="ckDolore" type="number" min="1" max="5" placeholder="1-5"></div>
-          <div><label>Stress</label><input id="ckStress" type="number" min="1" max="5" placeholder="1-5"></div>
-          <div><label>Umore</label><input id="ckUmore" type="number" min="1" max="5" placeholder="1-5"></div>
-          <div><label>RPE della seduta (1-10)</label><input id="ckRpe" type="number" min="1" max="10" placeholder="se ti sei allenato"></div>
-        </div>
-        <div style="margin-top:10px"><label>Note</label><input id="ckNote" placeholder="es. fastidio al tendine, poco sonno..."></div>
-        <button class="primary" id="btnCheckin">Salva check-in</button>
+        <div id="ckOggiRiepilogo" class="hint" style="margin:0 0 10px;"></div>
+        <button class="primary" id="btnCheckinOggi" style="margin-top:0;">Compila check-in</button>
         <button class="small" id="btnPromemoria" style="margin-left:8px; background:#e7f0fa; color:#0d3b66; border:1px solid #cfd8e3;">⏰ Promemoria giornaliero</button>
         <p class="hint" id="ckStato"></p>
       </div>
@@ -2037,7 +2029,7 @@ function loadData(){
   }catch(e){ console.warn(e); db = normalizzaDati(null); }
 }
 
-const VERSIONE = '82';
+const VERSIONE = '84';
 
 const TIPI_STANDARD = ['Riscaldamento', 'Mobilità', 'Velocità', 'Rincorsa', 'Tecnica di salto', 'Pliometria', 'Forza', 'Gara / Test', 'Recupero', 'Ostacoli', 'Reattività', 'Propriocezione', 'Tempo di Reazione'];
 
@@ -3621,10 +3613,16 @@ function renderSedute(){
   db.sessions.filter(s=>s.stato==='completata').slice().sort((a,b)=>b.data.localeCompare(a.data)).filter(s=>!filtro||s.atletaId===filtro).forEach(s=>{
     const tipi = s.blocchi.map(testoBlocco).join(' + ');
     const quota = quotaSessione(s);
-    const durataTot = s.blocchi.reduce((sum,b)=>sum+(b.durata||0),0); const caricoTot = s.blocchi.reduce((sum,b)=>sum+(b.durata||0)*(b.rpe||0),0) * quota;
+    const durataTot = durataDiSessione(s); const caricoTot = caricoDiSessione(s);
     const esitoBadge = (s.completamento === 'parziale') ? ' <span class="pill" style="background:#fff3cd; color:#856404; font-weight:700;">parziale ' + Math.round(quota * 100) + '%</span>' : '';
     const tr=document.createElement('tr');
-    tr.innerHTML=`<td>${esc(s.data)}${esitoBadge}</td><td>${esc(nomeAtleta(s.atletaId))}</td><td style="font-size:12px; max-width:220px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;" title="${esc(tipi)}">${esc(tipi||'—')}</td><td>${testoDurata(durataTot)}</td><td>${getSemaforo(caricoTot, 'session')} ${Math.round(caricoTot)}</td><td>${isAthleteMode ? '' : `<button class="small" data-edit="${s.id}" data-target="sedute">Modifica</button>`}</td>`;
+    tr.innerHTML=`<td>${esc(s.data)}${esitoBadge}</td><td>${esc(nomeAtleta(s.atletaId))}</td><td style="font-size:12px; max-width:220px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;" title="${esc(tipi)}">${esc(tipi||'—')}</td><td>${testoDurata(durataTot)}</td><td>${getSemaforo(caricoTot, 'session')} ${Math.round(caricoTot)}${caricoStimato(s) ? ' <span style="font-size:10px; color:#9aa7b4;">stimato</span>' : ''}</td><td>${
+      isAthleteMode
+        ? (rpePercepito(s) !== null
+            ? '<span class="pill" style="background:#e6f4ea; color:#1e7d34; font-weight:700;">RPE ' + rpePercepito(s) + '</span> <button class="small" onclick="apriValutazioneRpe(\'' + s.id + '\')">Modifica</button>'
+            : '<button class="small" onclick="apriValutazioneRpe(\'' + s.id + '\')" style="background:#e7f0fa; color:#0d3b66; border:1px solid #cfd8e3;">Check-out</button>')
+        : `<button class="small" data-edit="${s.id}" data-target="sedute">Modifica</button>`
+    }</td>`;
     t.appendChild(tr);
   });
   etichetteTabellePrincipali();
@@ -7073,6 +7071,17 @@ const SQL_SETUP = [
 "   where lower(coalesce(a->>'codice', '')) = lower(coalesce(p_codice, '')) limit 1;",
 "  v_id := v_ath->>'id';",
 "  if (p_checkin->>'atletaId') <> v_id then return false; end if;",
+"",
+"  -- un solo check-in al giorno: se c'e' gia', viene sostituito",
+"  update public.coach_data",
+"     set data = jsonb_set(data, '{checkins}', (",
+"           select coalesce(jsonb_agg(x), '[]'::jsonb)",
+"           from jsonb_array_elements(coalesce(data->'checkins', '[]'::jsonb)) x",
+"           where not (x->>'atletaId' = v_id and x->>'data' = p_checkin->>'data')",
+"         )),",
+"         updated_at = now()",
+"   where coach_id = v_coach;",
+"",
 "  update public.coach_data",
 "     set data = jsonb_set(data, '{checkins}', coalesce(data->'checkins', '[]'::jsonb) || jsonb_build_array(p_checkin)),",
 "         updated_at = now()",
@@ -7456,43 +7465,59 @@ async function cloudSalvaCheckin(ck){
   }, { noAuth: true });
 }
 
-document.getElementById('btnCheckin').onclick = async () => {
-  const ck = {
-    id: uid(),
-    atletaId: currentAthleteId,
-    data: oggiISO(),
-    sonno: +document.getElementById('ckSonno').value || 0,
-    dolore: +document.getElementById('ckDolore').value || 0,
-    stress: +document.getElementById('ckStress').value || 0,
-    umore: +document.getElementById('ckUmore').value || 0,
-    rpe: +document.getElementById('ckRpe').value || 0,
-    note: document.getElementById('ckNote').value.trim()
-  };
-  const w = punteggioWellness(ck);
-  if(w === null){ alert('Compila almeno sonno, dolore, stress o umore.'); return; }
+/* ===== check-in: stato nella Home e modale unica ===== */
+function renderCheckinAtleta(){
+  const card = document.getElementById('cardCheckin');
+  if(!card) return;
+  if(!isAthleteMode){ card.style.display = 'none'; return; }
+  card.style.display = 'block';
 
-  const stato = document.getElementById('ckStato');
-  if(cloudAttivo() && cloudAtleta){
-    stato.textContent = 'Invio…';
-    try{
-      await cloudSalvaCheckin(ck);
-      stato.textContent = 'Check-in inviato all\'allenatore.';
-    }catch(e){
-      stato.textContent = '';
-      alert('Non riesco a inviare il check-in: ' + messaggioCloud(e.message));
-      return;
-    }
+  const ck = checkinDiOggi(currentAthleteId);
+  const w = ck ? punteggioWellness(ck) : null;
+  const box = document.getElementById('ckOggiRiepilogo');
+  const btn = document.getElementById('btnCheckinOggi');
+
+  if(ck){
+    if(box) box.innerHTML = 'Fatto oggi · sonno ' + (ck.sonno || '—') + ' · dolore ' + (ck.dolore || '—') +
+      ' · stress ' + (ck.stress || '—') + ' · umore ' + (ck.umore || '—') +
+      (w !== null ? ' · wellness <b>' + w + '/20</b>' : '') +
+      (ck.note ? '<br><i>' + esc(ck.note) + '</i>' : '');
+    if(btn) btn.textContent = 'Modifica il check-in di oggi';
   } else {
-    db.checkins = db.checkins || [];
-    db.checkins.push(ck);
-    saveData();
-    stato.textContent = 'Check-in salvato.';
+    if(box) box.textContent = 'Oggi non hai ancora compilato il check-in: servono quattro tocchi.';
+    if(btn) btn.textContent = 'Compila il check-in';
   }
+}
 
-  db.checkins = db.checkins || [];
-  if(!db.checkins.some(x => x.id === ck.id)) db.checkins.push(ck);
-  ['ckSonno','ckDolore','ckStress','ckUmore','ckRpe','ckNote'].forEach(id => { const el = document.getElementById(id); if(el) el.value = ''; });
-};
+function selezionaChipCheckin(){
+  ['mcSonno','mcDolore','mcStress','mcUmore'].forEach(id => {
+    const campo = document.getElementById(id);
+    const riga = document.querySelector('.ck-riga[data-campo="' + id + '"]');
+    if(!riga) return;
+    const valore = campo ? String(campo.value || '') : '';
+    Array.prototype.forEach.call(riga.querySelectorAll('.ck-v'), b => {
+      b.classList.toggle('sel', String(b.dataset.v) === valore && valore !== '');
+    });
+  });
+}
+
+function apriCheckinOggi(){
+  const modal = document.getElementById('modalCheckin');
+  if(!modal) return;
+  const ck = checkinDiOggi(currentAthleteId);
+  const set = (id, v) => { const el = document.getElementById(id); if(el) el.value = (v === undefined || v === null) ? '' : v; };
+  set('mcSonno', ck ? ck.sonno : '');
+  set('mcDolore', ck ? ck.dolore : '');
+  set('mcStress', ck ? ck.stress : '');
+  set('mcUmore', ck ? ck.umore : '');
+  set('mcNote', ck ? ck.note : '');
+  selezionaChipCheckin();
+  const st = document.getElementById('mcStato');
+  if(st) st.textContent = ck ? 'Stai modificando il check-in di oggi.' : '';
+  modal.style.display = 'flex';
+}
+
+document.getElementById('btnCheckinOggi').onclick = apriCheckinOggi;
 
 function checkinDiOggi(atletaId){
   const oggi = oggiISO();
@@ -7572,7 +7597,11 @@ document.getElementById('btnCheckinObbligatorio').onclick = async () => {
   }
 
   db.checkins = db.checkins || [];
-  if(!db.checkins.some(x => x.id === ck.id)) db.checkins.push(ck);
+  const gia = checkinDiOggi(currentAthleteId);
+  if(gia && gia.id !== ck.id){
+    gia.sonno = ck.sonno; gia.dolore = ck.dolore; gia.stress = ck.stress;
+    gia.umore = ck.umore; gia.note = ck.note; gia.rpe = ck.rpe;
+  } else if(!db.checkins.some(x => x.id === ck.id)) db.checkins.push(ck);
   if(!cloudAtivo2()) saveData();
   ['mcSonno','mcDolore','mcStress','mcUmore','mcNote'].forEach(id => { const el = document.getElementById(id); if(el) el.value = ''; });
   chiudiCheckinObbligatorio();
@@ -8253,6 +8282,13 @@ function apriValutazioneRpe(sessioneId){
     chips.innerHTML = [1,2,3,4,5,6,7,8,9,10].map(v =>
       '<button type="button" class="ck-v" data-rpe="' + v + '" style="width:100%; height:44px;">' + v + '</button>').join('');
   }
+  const nota = document.getElementById('rpeNota');
+  if(nota) nota.value = (s.rpeNota || '');
+  const esistente = rpePercepito(s);
+  if(esistente !== null){
+    const chips = document.querySelectorAll('#rpeChips .ck-v');
+    for(let i = 0; i < chips.length; i++) chips[i].classList.toggle('sel', +chips[i].dataset.rpe === esistente);
+  }
   const stato = document.getElementById('rpeStato');
   if(stato) stato.textContent = '';
   if(modal) modal.style.display = 'flex';
@@ -8272,8 +8308,9 @@ async function salvaRpeAtleta(){
   const id = rpeSessioneCorrente;
   if(!id) return;
 
+  const nota = (document.getElementById('rpeNota') || {}).value || '';
   const sessione = (db.sessions || []).filter(x => x.id === id)[0];
-  if(sessione){ sessione.rpeAtleta = valore; sessione.rpeQuando = new Date().toISOString(); }
+  if(sessione){ sessione.rpeAtleta = valore; sessione.rpeQuando = new Date().toISOString(); sessione.rpeNota = String(nota).trim(); }
 
   if(cloudAttivo() && cloudAtleta && credenzialiAtleta.codice){
     try{ await cloudRpeAtleta(id, valore); }
