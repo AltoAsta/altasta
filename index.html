@@ -409,7 +409,7 @@
   </div>
 
   <header>
-    <h1>🏅 ALTO & ASTA Manager — Gestione Allenamenti <span id="appVersione" style="font-size:11px; font-weight:700; background:#e7f0fa; color:#0d3b66; border:1px solid #cfd8e3; border-radius:10px; padding:2px 8px; vertical-align:middle;">v81</span></h1>
+    <h1>🏅 ALTO & ASTA Manager — Gestione Allenamenti <span id="appVersione" style="font-size:11px; font-weight:700; background:#e7f0fa; color:#0d3b66; border:1px solid #cfd8e3; border-radius:10px; padding:2px 8px; vertical-align:middle;">v82</span></h1>
     <div class="user-info">
       <span id="userInfoSpan">👤 <b id="coachNameDisplay"></b></span>
       <button id="btnTema" title="Cambia tema chiaro/scuro">🌙</button>
@@ -2037,7 +2037,7 @@ function loadData(){
   }catch(e){ console.warn(e); db = normalizzaDati(null); }
 }
 
-const VERSIONE = '81';
+const VERSIONE = '82';
 
 const TIPI_STANDARD = ['Riscaldamento', 'Mobilità', 'Velocità', 'Rincorsa', 'Tecnica di salto', 'Pliometria', 'Forza', 'Gara / Test', 'Recupero', 'Ostacoli', 'Reattività', 'Propriocezione', 'Tempo di Reazione'];
 
@@ -3878,12 +3878,13 @@ function acwrSerie(atletaId, valore, elenco){
   const g7 = new Date(base.getTime() - 6 * 86400000);
   const g28 = new Date(base.getTime() - 27 * 86400000);
 
-  let acuto = 0, totale = 0;
+  let acuto = 0, totale = 0, primo = null;
   (elenco || db.sessions)
     .filter(s => s.atletaId === atletaId && s.stato !== 'pianificata')
     .forEach(s => {
       const d = dataLocale(s.data);
       if(d < g28 || d > base) return;
+      if(primo === null || d < primo) primo = d;
       const v = (s.blocchi || []).reduce((t, b) => t + valore(b), 0) * quotaSessione(s);
       totale += v;
       if(d >= g7) acuto += v;
@@ -3891,7 +3892,13 @@ function acwrSerie(atletaId, valore, elenco){
 
   const cronico = totale / 4;
   const ratio = cronico > 0 ? acuto / cronico : null;
-  return { acuto: Math.round(acuto), cronico: Math.round(cronico), ratio: ratio === null ? null : Math.round(ratio * 100) / 100 };
+  const copertura = primo ? Math.round((base - primo) / 86400000) : 0;
+  return {
+    acuto: Math.round(acuto), cronico: Math.round(cronico),
+    ratio: ratio === null ? null : Math.round(ratio * 100) / 100,
+    copertura: copertura,
+    affidabile: copertura >= 21
+  };
 }
 
 function acwrSerieSessioni(atletaId, valore, elenco){
@@ -3900,19 +3907,26 @@ function acwrSerieSessioni(atletaId, valore, elenco){
   const g7 = new Date(base.getTime() - 6 * 86400000);
   const g28 = new Date(base.getTime() - 27 * 86400000);
 
-  let acuto = 0, totale = 0;
+  let acuto = 0, totale = 0, primo = null;
   (elenco || db.sessions || [])
     .filter(s => s.atletaId === atletaId && s.stato !== 'pianificata')
     .forEach(s => {
       const d = dataLocale(s.data);
       if(d < g28 || d > base) return;
+      if(primo === null || d < primo) primo = d;
       const v = valore(s);
       totale += v;
       if(d >= g7) acuto += v;
     });
 
   const cronico = totale / 4;
-  return { acuto: Math.round(acuto), cronico: Math.round(cronico), ratio: cronico > 0 ? Math.round(acuto / cronico * 100) / 100 : null };
+  const copertura = primo ? Math.round((base - primo) / 86400000) : 0;
+  return {
+    acuto: Math.round(acuto), cronico: Math.round(cronico),
+    ratio: cronico > 0 ? Math.round(acuto / cronico * 100) / 100 : null,
+    copertura: copertura,
+    affidabile: copertura >= 21
+  };
 }
 
 function calcolaAcwr(atletaId){
@@ -4792,11 +4806,17 @@ function renderHomeScheda() {
   const avvisi = [];
   [['Contatti al suolo', acwrScheda.contatti], ['Carico', acwrScheda.carico], ['Salti', acwrScheda.salti]].forEach(([nome, v]) => {
     if(v.ratio === null) return;
+    if(!v.affidabile) return;   // meno di 3 settimane di storico: il rapporto non è attendibile
     const valore = v.ratio.toFixed(2).replace('.', ',');
     if(v.ratio > 1.5) avvisi.push(nome + ' in forte aumento (ACWR ' + valore + '): rischio alto, valuta uno scarico.');
     else if(v.ratio > 1.3) avvisi.push(nome + ' in aumento (ACWR ' + valore + '): controlla la progressione.');
     else if(v.ratio < 0.8 && v.cronico > 0) avvisi.push(nome + ' in calo (ACWR ' + valore + '): verifica che sia scarico voluto.');
   });
+
+  const giorniStorico = Math.max(acwrScheda.carico.copertura || 0, acwrScheda.salti.copertura || 0, acwrScheda.contatti.copertura || 0);
+  if(giorniStorico > 0 && giorniStorico < 21){
+    avvisi.push('ACWR non ancora attendibile: ' + giorniStorico + ' giorni di storico (servono almeno 21). Fino ad allora il rapporto vale 4,00 per costruzione.');
+  }
   renderCheckinAllenatore(id);
 
   const recentiWellness = (db.checkins || []).filter(c => c.atletaId === id)
@@ -8333,7 +8353,7 @@ function renderDashboard(){
 
     if(!ck) segnala(a.id, 'check-in di oggi mancante', false);
     if(w !== null && w < 12) segnala(a.id, 'wellness basso (' + w + '/20)', true);
-    if(ratio !== null && ratio > 1.5) segnala(a.id, 'ACWR alto (' + ratio + ')', true);
+    if(ratio !== null && ratio > 1.5 && acwr.carico.affidabile) segnala(a.id, 'ACWR alto (' + ratio + ')', true);
     if(ck && (+ck.dolore || 0) >= 4) segnala(a.id, 'dolore segnalato (' + ck.dolore + '/5)', true);
     if(parziali >= 2) segnala(a.id, parziali + ' sedute parziali recenti', false);
   });
