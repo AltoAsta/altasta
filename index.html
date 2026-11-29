@@ -409,7 +409,7 @@
   </div>
 
   <header>
-    <h1>🏅 ALTO & ASTA Manager — Gestione Allenamenti <span id="appVersione" style="font-size:11px; font-weight:700; background:#e7f0fa; color:#0d3b66; border:1px solid #cfd8e3; border-radius:10px; padding:2px 8px; vertical-align:middle;">v86</span></h1>
+    <h1>🏅 ALTO & ASTA Manager — Gestione Allenamenti <span id="appVersione" style="font-size:11px; font-weight:700; background:#e7f0fa; color:#0d3b66; border:1px solid #cfd8e3; border-radius:10px; padding:2px 8px; vertical-align:middle;">v87</span></h1>
     <div class="user-info">
       <span id="userInfoSpan">👤 <b id="coachNameDisplay"></b></span>
       <button id="btnTema" title="Cambia tema chiaro/scuro">🌙</button>
@@ -2036,7 +2036,7 @@ function loadData(){
   }catch(e){ console.warn(e); db = normalizzaDati(null); }
 }
 
-const VERSIONE = '86';
+const VERSIONE = '87';
 
 const TIPI_STANDARD = ['Riscaldamento', 'Mobilità', 'Velocità', 'Rincorsa', 'Tecnica di salto', 'Pliometria', 'Forza', 'Gara / Test', 'Recupero', 'Ostacoli', 'Reattività', 'Propriocezione', 'Tempo di Reazione'];
 
@@ -4729,6 +4729,7 @@ function renderAll(){
   eseguiSicuro('calendario atleta', () => renderCalendarioAtleta());
   eseguiSicuro('esercizi', () => renderEserciziCustomUI());
   eseguiSicuro('check-in squadra', () => renderCheckinSquadra());
+  eseguiSicuro('check-in atleta', () => renderCheckinAtleta());
   eseguiSicuro('dashboard', () => renderDashboard());
   eseguiSicuro('messaggi', () => aggiornaBadgeMessaggi());
   eseguiSicuro('stato sistema', () => renderStatoSistema());
