@@ -105,6 +105,9 @@
   .field-plio {flex:0 1 210px; min-width:150px;}
   .field-split {flex:0 0 118px;}
   .vel-display {font-size:11px; color:#52606d; white-space:nowrap;}
+  /* elenchi della scheda atleta: testo sempre per intero, mai troncato */
+  #homeTblPlan td, #homeTblDone td, #homeTblCheckin td {white-space:normal !important; overflow-wrap:anywhere; line-height:1.45;}
+  #homeTblPlan, #homeTblDone, #homeTblCheckin {table-layout:auto; width:100%;}
   .nota-blocco {font-size:10.5px; color:#8a95a1; line-height:1.35; margin-top:4px;}
 
   .days-checkbox{display:flex;gap:12px;flex-wrap:wrap;background:#f8fafc;padding:10px 14px;border-radius:8px;border:1px solid #cfd8e3}
@@ -451,7 +454,7 @@
   </div>
 
   <header>
-    <h1>🏅 ALTO & ASTA Manager — Gestione Allenamenti <span id="appVersione" style="font-size:11px; font-weight:700; background:#e7f0fa; color:#0d3b66; border:1px solid #cfd8e3; border-radius:10px; padding:2px 8px; vertical-align:middle;">v105</span></h1>
+    <h1>🏅 ALTO & ASTA Manager — Gestione Allenamenti <span id="appVersione" style="font-size:11px; font-weight:700; background:#e7f0fa; color:#0d3b66; border:1px solid #cfd8e3; border-radius:10px; padding:2px 8px; vertical-align:middle;">v106</span></h1>
     <div class="user-info">
       <span id="userInfoSpan">👤 <b id="coachNameDisplay"></b></span>
       <button id="btnTema" title="Cambia tema chiaro/scuro">🌙</button>
@@ -2089,7 +2092,7 @@ function loadData(){
   }catch(e){ console.warn(e); db = normalizzaDati(null); }
 }
 
-const VERSIONE = '105';
+const VERSIONE = '106';
 
 const TIPI_STANDARD = ['Riscaldamento', 'Mobilità', 'Andature', 'Velocità', 'Rincorsa', 'Tecnica di salto', 'Pliometria', 'Forza', 'Gara / Test', 'Recupero', 'Ostacoli', 'Reattività', 'Propriocezione', 'Tempo di Reazione'];
 
@@ -5380,6 +5383,7 @@ function renderHomeScheda() {
     tr.innerHTML = `<td style="white-space:nowrap;">${esc(s.data)}</td><td><b>${esc(s.planName||'Personalizzato')}</b></td><td style="white-space:normal; line-height:1.45; word-break:break-word; min-width:240px;">${esc(tipi)}</td><td style="white-space:nowrap;">${azione}</td>`;
     tPlan.appendChild(tr);
   });
+  etichetteTabella('homeTblPlan');
 
   const done = db.sessions.filter(s => s.atletaId === id && s.stato === 'completata').sort((x,y)=>y.data.localeCompare(x.data)).slice(0, 5);
   const tDone = document.getElementById('homeTblDone');
@@ -8868,7 +8872,8 @@ function etichetteTabella(idTbody){
 
 function etichetteTabellePrincipali(){
   ['tblCheckinSquadra','tblAssigned','tblStoricoAssegnati','tblGare','tblSedute','tblTest',
-   'tblStaging','tblCarico','tblAcwr','tblPeriodo','tblCalAtleta','tblCalendario','tblAudit'].forEach(etichetteTabella);
+   'tblStaging','tblCarico','tblAcwr','tblPeriodo','tblCalAtleta','tblCalendario','tblAudit',
+   'homeTblPlan','homeTblDone','homeTblCheckin'].forEach(etichetteTabella);
 }
 
 /* ===== RPE percepito dall'atleta (fine seduta) ===== */
