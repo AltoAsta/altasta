@@ -85,22 +85,27 @@
 
   .blocco-row {display:flex; flex-wrap:wrap; gap:8px; margin-bottom:8px; align-items:flex-start; background:#f9f9f9; padding:8px; border-radius:8px; border:1px solid #e3e9f0;}
   .blocco-field { display:flex; flex-direction:column; }
-  .blocco-field label { font-size:10px; margin-bottom:2px; color:#7b8794; font-weight:700; text-transform:uppercase; min-height:14px; line-height:1.15; }
-  .blocco-field select, .blocco-field input {padding:6px; border:1px solid #cfd8e3; border-radius:6px; font-size:13px; width:100%;}
+  .blocco-field label { font-size:9.5px; margin-bottom:2px; color:#7b8794; font-weight:700; text-transform:uppercase; min-height:13px; line-height:1.1; }
+  .blocco-field select, .blocco-field input {padding:5px 6px; border:1px solid #cfd8e3; border-radius:6px; font-size:12px; width:100%;}
 
-  .field-type {flex:2.2; min-width:150px;}
-  .field-serie {flex:0.5; min-width:58px;}
-  .field-ripetuta {flex:0.9; min-width:82px;}
-  .field-durata {flex:0.6; min-width:64px;}
-  .field-rpe {flex:0 0 124px; min-width:124px;}
-  .field-recupero {flex:1; min-width:92px;}
-  .field-recupero-fine {flex:1; min-width:92px;}
-  .field-focus {flex:2; min-width:150px;}
+  .field-type {flex:0 0 124px; min-width:112px;}
+  .field-type select {font-size:12px; padding:6px 5px;}
+  .field-serie {flex:0 0 56px;}
+  .field-ripetuta {flex:0 1 150px; min-width:96px;}
+  .field-durata {flex:0 0 80px;}
+  .field-rpe {flex:0 0 108px;}
+  .field-recupero {flex:0 0 96px;}
+  .field-recupero-fine {flex:0 0 100px;}
+  .field-focus {flex:1 1 170px; min-width:120px;}
   .blocco-row.blocco-complesso{display:block}
-  .riga-blocco{display:flex; flex-wrap:wrap; gap:8px; align-items:flex-end}
+  .riga-blocco{display:flex; flex-wrap:wrap; gap:6px; align-items:flex-end}
   .riga-blocco + .riga-blocco{margin-top:8px}
   .blocco-row .del{margin-left:auto; align-self:flex-end;}
-  .field-salti {flex:1.2; min-width:104px;}
+  .field-salti {flex:0 0 110px;}
+  .field-plio {flex:0 1 210px; min-width:150px;}
+  .field-split {flex:0 0 118px;}
+  .vel-display {font-size:11px; color:#52606d; white-space:nowrap;}
+  .nota-blocco {font-size:10.5px; color:#8a95a1; line-height:1.35; margin-top:4px;}
 
   .days-checkbox{display:flex;gap:12px;flex-wrap:wrap;background:#f8fafc;padding:10px 14px;border-radius:8px;border:1px solid #cfd8e3}
   .days-checkbox label{display:flex;align-items:center;gap:6px;font-size:14px;font-weight:normal;color:#1d2733;cursor:pointer;margin:0}
@@ -300,19 +305,26 @@
 
   /* --- blocco Andature: tabella compatta e allineata --- */
   .blocco-row.blocco-andature{display:block;}
-  .andature-lista{margin-top:8px;}
-  .andature-riga{border:1px solid var(--bordo); border-radius:10px; padding:9px 10px; margin-bottom:8px; background:#fbfcfd;}
-  .andature-testa{display:flex; align-items:flex-start; gap:8px;}
-  .andature-nome{flex:1; min-width:0; text-align:left; margin:0; padding:6px 9px; background:#fff; color:#0d3b66; border:1px solid #dbe3ec; font-size:13px; font-weight:700; border-radius:8px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;}
-  .andature-testa .del{margin:0; flex:0 0 auto;}
-  .andature-info{font-size:11px; color:#8a95a1; line-height:1.35; margin:5px 0 0;}
-  .andature-campi{display:flex; gap:10px; flex-wrap:wrap; margin-top:8px;}
-  .andature-campi label{display:flex; align-items:center; gap:5px; margin:0; font-size:12px; font-weight:600; color:#52606d; white-space:nowrap;}
-  .andature-campi input{width:74px; margin:0; padding:6px 8px; font-size:13px; box-sizing:border-box;}
-  .andature-campi input.a-misura{width:86px;}
-  .andature-campi input.a-recupero{width:78px;}
-  .andature-campi .unita{font-size:11px; color:#8a95a1;}
-  .andature-campi .stima{margin:0; padding:6px 8px; background:#e7f0fa; border:1px solid #cfd8e3;}
+  .andature-bar{display:flex; align-items:flex-end; gap:10px; flex-wrap:wrap;}
+  .andature-scroll{overflow-x:auto; margin-top:8px;}
+  .andature-table{width:100%; min-width:540px; border-collapse:collapse; background:var(--superficie); border:1px solid var(--bordo); border-radius:10px; overflow:hidden;}
+  .andature-table th{font-size:10px; letter-spacing:.05em; text-transform:uppercase; color:#7b8794; font-weight:700; text-align:left; padding:7px 8px; background:#f4f7fa; border-bottom:1px solid var(--bordo-2); white-space:nowrap;}
+  .andature-table td{border-top:1px solid var(--bordo-2); padding:5px 8px; vertical-align:middle;}
+  .andature-table tr:first-child td{border-top:0;}
+  .andature-table td.cella-tipo{width:132px; border-right:1px solid var(--bordo-2);}
+  .andature-table td.cella-rpe{width:66px; border-left:1px solid var(--bordo-2);}
+  .andature-table input, .andature-table select{width:100%; margin:0; padding:6px 7px; font-size:13px; box-sizing:border-box;}
+  .andature-table input.a-serie, .andature-table input.a-misura, .andature-table input.a-recupero, .andature-table input.b-rpe{text-align:center;}
+  .andature-table .rec-cell{display:flex; gap:4px; align-items:center;}
+  .andature-table .rec-cell button{margin:0; padding:6px 7px; background:#e7f0fa; border:1px solid #cfd8e3; flex:0 0 auto;}
+  .andature-table .nome-es{display:flex; align-items:center; gap:6px;}
+  .andature-table .nome-es > button{flex:1; margin:0; padding:6px 8px; text-align:left; background:#f7f9fb; color:#0d3b66; border:1px solid #dbe3ec; font-size:13px; font-weight:600; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;}
+  .andature-table .nome-es > .del{margin:0; flex:0 0 auto; padding:5px 7px;}
+  .andature-table .nota-es{font-size:10.5px; color:#8a95a1; line-height:1.3; margin-top:2px;}
+  body[data-tema="scuro"] .andature-table{background:#16222f; border-color:#22303f;}
+  body[data-tema="scuro"] .andature-table th{background:#17232f; color:#9fb0c0; border-bottom-color:#22303f;}
+  body[data-tema="scuro"] .andature-table td{border-top-color:#22303f;}
+  body[data-tema="scuro"] .andature-table .nome-es > button{background:#1b2a3a; color:#dfe9f3; border-color:#2b3d4f;}
   .blocco-testa{display:flex; gap:8px; align-items:flex-end; flex-wrap:wrap;}
   .blocco-testa .blocco-field{margin:0;}
   .blocco-testa .del{margin-left:auto; align-self:flex-end;}
@@ -324,10 +336,7 @@
 
   @media (max-width: 820px){
     .blocco-testa .del{margin-left:0;}
-    .andature-campi{gap:8px;}
-    .andature-campi label{font-size:11.5px;}
-    .andature-campi input{width:64px;}
-    .andature-campi input.a-misura{width:74px;}
+    .andature-table{min-width:480px;}
   }
 
 </style>
@@ -442,7 +451,7 @@
   </div>
 
   <header>
-    <h1>🏅 ALTO & ASTA Manager — Gestione Allenamenti <span id="appVersione" style="font-size:11px; font-weight:700; background:#e7f0fa; color:#0d3b66; border:1px solid #cfd8e3; border-radius:10px; padding:2px 8px; vertical-align:middle;">v94</span></h1>
+    <h1>🏅 ALTO & ASTA Manager — Gestione Allenamenti <span id="appVersione" style="font-size:11px; font-weight:700; background:#e7f0fa; color:#0d3b66; border:1px solid #cfd8e3; border-radius:10px; padding:2px 8px; vertical-align:middle;">v104</span></h1>
     <div class="user-info">
       <span id="userInfoSpan">👤 <b id="coachNameDisplay"></b></span>
       <button id="btnTema" title="Cambia tema chiaro/scuro">🌙</button>
@@ -2080,7 +2089,7 @@ function loadData(){
   }catch(e){ console.warn(e); db = normalizzaDati(null); }
 }
 
-const VERSIONE = '94';
+const VERSIONE = '104';
 
 const TIPI_STANDARD = ['Riscaldamento', 'Mobilità', 'Andature', 'Velocità', 'Rincorsa', 'Tecnica di salto', 'Pliometria', 'Forza', 'Gara / Test', 'Recupero', 'Ostacoli', 'Reattività', 'Propriocezione', 'Tempo di Reazione'];
 
@@ -2122,6 +2131,82 @@ function gruppoAndaturaDi(nome){
     if(ANDATURE_GRUPPI[g].voci.some(v => v.nome === nome)) return g + 1;
   }
   return 1;
+}
+
+/* catalogo pliometria: cinque livelli, dal più facile allo specifico */
+const PLIOMETRIA_GRUPPI = [
+  { gruppo: 'Pliometria leggera (base)', voci: [
+    { nome: 'Saltelli a piedi pari', obiettivo: '', note: 'Contatto breve, caviglie reattive' },
+    { nome: 'Saltelli alternati per gamba', obiettivo: '', note: 'Appoggio attivo di avampiede' },
+    { nome: 'Skipping su ostacoli bassi', obiettivo: '', note: 'Ginocchia alte, ritmo' },
+    { nome: 'Balzi alternati', obiettivo: '', note: 'Ampiezza controllata' },
+    { nome: 'Salti in lungo da fermo', obiettivo: '', note: 'Atterraggio morbido' },
+    { nome: 'Balzi laterali bassi', obiettivo: '', note: 'Reattività e controllo, per lato' }
+  ]},
+  { gruppo: 'Pliometria media', voci: [
+    { nome: 'Balzi alternati 30 m', obiettivo: 'Forza elastica orizzontale', note: '3–4 × 30 m' },
+    { nome: 'Balzi a piedi pari su ostacoli bassi', obiettivo: 'Reattività verticale', note: '3–4 × 5–6' },
+    { nome: 'Hop singolo su una gamba', obiettivo: 'Stabilità e forza di stacco', note: '3 × 6–8 per gamba' },
+    { nome: 'Salti su box basso/medio', obiettivo: 'Potenza verticale', note: '3 × 5–6' },
+    { nome: 'Balzi in salita leggera', obiettivo: 'Riduce impatto, buona spinta', note: '3 × 15–20 m' },
+    { nome: 'Carioca con balzello', obiettivo: 'Coordinazione e anche', note: '3 × 15 m' }
+  ]},
+  { gruppo: 'Pliometria specifica salto in alto', voci: [
+    { nome: 'Stacchi su posto', obiettivo: 'Gamba di stacco', note: '3 × 5 · enfasi su gamba di stacco e ginocchio libero' },
+    { nome: 'Forbici basse su materasso', obiettivo: 'Coordinazione specifica', note: '3–4 × 3–4 · con coach' },
+    { nome: 'Balzi alternati con ultimo passo lungo', obiettivo: 'Ultimo passo', note: '3 × 20–30 m' },
+    { nome: 'Salti verticali da rincorsa breve', obiettivo: 'Stacco da rincorsa', note: '4–6 salti, non di più' },
+    { nome: 'Hop + stacco', obiettivo: 'Stacco e atterraggio', note: '3 × 4 per gamba · atterraggio controllato' },
+    { nome: 'Rincorsa J-curve senza stacco', obiettivo: 'Curva di rincorsa', note: '4–6 × 20–30 m' }
+  ]},
+  { gruppo: 'Pliometria specifica salto con l’asta', voci: [
+    { nome: 'Pole runs', obiettivo: 'Ritmo con l’asta', note: '4–6 × 20–30 m con asta' },
+    { nome: 'Balzi alternati con asta leggera', obiettivo: 'Coordinazione con attrezzo', note: 'solo se coordinazione consolidata' },
+    { nome: 'Pop-up da rincorsa breve', obiettivo: 'Stacco attivo', note: '3–5 salti' },
+    { nome: 'Stacco su box o sabbia', obiettivo: 'Piantaggio', note: 'progressioni didattiche' },
+    { nome: 'Salti da rincorsa breve su materasso', obiettivo: 'Salto completo', note: '4–6 · asta adeguata al peso' },
+    { nome: 'Ribaltamento e verticale', obiettivo: 'Tecnica in aria', note: 'alla trave o sbarra, con assistenza' },
+    { nome: 'Corsa di rincorsa completa', obiettivo: 'Rincorsa gara', note: 'solo con tecnica e sicurezza consolidate' }
+  ]},
+  { gruppo: 'Pliometria avanzata', voci: [
+    { nome: 'Depth jump da box basso', obiettivo: 'Reattività massima', note: '3 × 3–5 · atterraggio e ripartenza immediata' },
+    { nome: 'Balzi su ostacoli alti', obiettivo: 'Potenza', note: '3 × 4–5' },
+    { nome: 'Hop multipli su una gamba', obiettivo: 'Forza elastica', note: '3 × 4–6 per gamba' },
+    { nome: 'Balzi con carico leggero', obiettivo: 'Potenza con sovraccarico', note: 'solo con coach esperto' },
+    { nome: 'Salti reattivi con ostacoli', obiettivo: 'Reattività', note: '3 × 5 · pochi contatti, massima qualità' }
+  ]}
+];
+
+function gruppiPliometria(){ return PLIOMETRIA_GRUPPI; }
+
+/* legge il dosaggio dalla nota: "3–4 × 30 m" -> 4 serie, "30 m" */
+function dosaggioDaNota(nota){
+  const testo = String(nota || '');
+  const m = testo.match(/(\d+)\s*(?:[–-]\s*(\d+))?\s*×\s*([^·,;]+)/);
+  if(!m) return null;
+  const serie = +(m[2] || m[1]) || 0;
+  const ripetuta = String(m[3] || '').trim().replace(/\s+/g, ' ');
+  if(!serie) return null;
+  return { serie: serie, ripetuta: ripetuta };
+}
+
+function vocePliometria(gruppo, nome){
+  const g = PLIOMETRIA_GRUPPI[gruppo - 1];
+  if(!g) return null;
+  return g.voci.filter(v => v.nome === nome)[0] || null;
+}
+
+function opzioniPliometria(selezionato){
+  let html = '<option value="">— scegli l\'esercizio —</option>';
+  PLIOMETRIA_GRUPPI.forEach((g, i) => {
+    html += '<optgroup label="' + esc(g.gruppo) + '">';
+    g.voci.forEach(v => {
+      const valore = (i + 1) + '|' + v.nome;
+      html += '<option value="' + esc(valore) + '"' + (selezionato === valore ? ' selected' : '') + '>' + esc(v.nome) + '</option>';
+    });
+    html += '</optgroup>';
+  });
+  return html;
 }
 
 function voceAndatura(nome){
@@ -2206,8 +2291,55 @@ function generaCodiceAtleta(cognome, nome, elenco){
 }
 
 // i blocchi salvati prima dell'aggiunta di serie/ripetuta restano validi
+/* tempo impiegato su una distanza: accetta 3.20, 3,20, 3"20, 3'20 */
+function parseTempoProva(v){
+  const testo = String(v || '').trim().replace(',', '.').replace(/["'″″’]/g, '.');
+  if(!testo) return null;
+  if(/^\d+:\d+(\.\d+)?$/.test(testo)){
+    const p = testo.split(':');
+    return (+p[0]) * 60 + parseFloat(p[1]);
+  }
+  const n = parseFloat(testo);
+  return isNaN(n) ? null : n;
+}
+
+function distanzaDaTesto(v){
+  const m = String(v || '').match(/(\d+(?:[.,]\d+)?)/);
+  if(!m) return null;
+  const n = parseFloat(m[1].replace(',', '.'));
+  return isNaN(n) ? null : n;
+}
+
+function velocitaTesto(distanza, tempo){
+  const d = distanzaDaTesto(distanza);
+  const t = parseTempoProva(tempo);
+  if(!d || !t) return '';
+  return (d / t).toFixed(2).replace('.', ',') + ' m/s';
+}
+
+window.aggiornaVelocitaBlocco = function(el){
+  const row = el && el.closest ? el.closest('.blocco-row') : null;
+  if(!row) return;
+  const blocco = row.querySelector('.vel-display');
+  if(!blocco) return;
+  const distanza = (row.querySelector('.b-ripetuta') || {}).value || '';
+  const tempo = (row.querySelector('.b-split') || {}).value || '';
+  blocco.textContent = velocitaTesto(distanza, tempo);
+};
+
 function normalizzaBlocco(b){
   if(!b) return b;
+  if(/plio/i.test(b.tipo) && !Array.isArray(b.voci)){
+    b.voci = (b.focus || b.ripetuta) ? [{
+      nome: b.focus || '',
+      serie: +b.serie || 0,
+      ripetuta: b.ripetuta || '',
+      recupero: b.recupero || '',
+      obiettivo: b.obiettivo || '',
+      noteTecnica: b.noteTecnica || '',
+      gruppo: +b.gruppoPlio || 0
+    }] : [];
+  }
   if(String(b.tipo) === 'Andature' && !Array.isArray(b.voci)){
     b.voci = (b.focus || b.ripetuta) ? [{
       nome: b.focus || '',
@@ -2504,9 +2636,15 @@ window.autoCalcRecovery = function(btn) {
   const gruppo = +(row.getAttribute('data-gruppo-andatura') || 0);
   if(/andatur/i.test(tipo) && gruppo !== 3 && /^\d+(?:[.,]\d+)?$/.test(ripetuta)) ripetuta = ripetuta + ' m';
 
-  const stima = stimaRecupero(tipo, serie, ripetuta, durata, rpe);
+  const split = (row.querySelector('.b-split') || {}).value || '';
+  const tempoProva = parseTempoProva(split);
+  const stima = tempoProva
+    ? stimaRecupero(tipo, serie, (String(ripetuta || '').trim() || '') + ' ' + tempoProva + 's', durata, rpe)
+    : stimaRecupero(tipo, serie, ripetuta, durata, rpe);
 
-  row.querySelector('.b-recupero').value = stima.recupero;
+  const campoRec = row.querySelector('.b-recupero');
+  if(campoRec) campoRec.value = stima.recupero;
+  else alert('Recupero stimato: ' + stima.recupero + (stima.recuperoFine ? ' · poi ' + stima.recuperoFine : ''));
   const fineInput = row.querySelector('.b-recupero-fine');
   if(fineInput) fineInput.value = stima.recuperoFine;
 
@@ -2571,6 +2709,29 @@ window.aggiornaFiguraBlocco = function(sel){
     serie: serieEl ? (+serieEl.value || 0) : 0,
     esercizio: sel.value
   }, 76, 33);
+};
+
+window.scegliPliometria = function(sel){
+  const row = sel && sel.closest ? sel.closest('.blocco-row') : null;
+  const cont = row ? row.parentElement : null;
+  if(!cont) return;
+  const indice = Array.prototype.indexOf.call(cont.children, row);
+  const arr = getBlocchiFromUI(cont.id);
+  const blocco = arr[indice];
+  if(!blocco) return;
+
+  const parti = String(sel.value || '').split('|');
+  const gruppo = +parti[0] || 0;
+  const nome = parti.slice(1).join('|');
+  const voce = gruppo ? vocePliometria(gruppo, nome) : null;
+
+  blocco.focus = nome;
+  blocco.gruppoPlio = gruppo;
+  blocco.obiettivo = voce ? voce.obiettivo : '';
+  blocco.noteTecnica = voce ? voce.note : '';
+
+  sincronizzaArrayBlocchi(cont.id, arr);
+  renderBlocchiUI(cont.id, arr);
 };
 
 window.cambiaTipoBlocco = function(sel){
@@ -2653,6 +2814,9 @@ function scegliAndatura(nome){
     gruppo: gruppoAndaturaDi(nome)
   };
 
+  const dosaggio = voce ? dosaggioDaNota(voce.note) : null;
+  if(dosaggio){ dati.serie = dosaggio.serie; dati.ripetuta = dosaggio.ripetuta; }
+
   if(target.voce >= 0 && blocco.voci[target.voce]){
     blocco.voci[target.voce] = Object.assign({}, blocco.voci[target.voce], dati);
   } else {
@@ -2663,6 +2827,58 @@ function scegliAndatura(nome){
   renderBlocchiUI(target.containerId, arr);
   chiudiAndature();
 }
+
+function aggiungiVoceElenco(containerId, bloccoIndice){
+  const arr = getBlocchiFromUI(containerId);
+  const blocco = arr[bloccoIndice];
+  if(!blocco) return;
+  if(!Array.isArray(blocco.voci)) blocco.voci = [];
+
+  const plio = /plio/i.test(blocco.tipo);
+  blocco.voci.push({ nome: '', serie: 3, ripetuta: '', recupero: '', obiettivo: '', noteTecnica: '', gruppo: 0 });
+  sincronizzaArrayBlocchi(containerId, arr);
+  renderBlocchiUI(containerId, arr);
+
+  if(!plio) apriAndature(containerId, bloccoIndice, blocco.voci.length - 1);
+}
+
+window.scegliPliometriaVoce = function(sel){
+  const riga = sel && sel.closest ? sel.closest('.andature-riga') : null;
+  const bloccoEl = sel && sel.closest ? sel.closest('.blocco-row') : null;
+  if(!riga || !bloccoEl) return;
+  const cont = bloccoEl.parentElement;
+  if(!cont) return;
+
+  const trs = Array.prototype.slice.call(bloccoEl.querySelectorAll('.andature-riga'));
+  const voceIndice = trs.indexOf(riga);
+  const bloccoIndice = Array.prototype.indexOf.call(cont.children, bloccoEl);
+
+  const arr = getBlocchiFromUI(cont.id);
+  const blocco = arr[bloccoIndice];
+  if(!blocco || !Array.isArray(blocco.voci) || !blocco.voci[voceIndice]) return;
+
+  const parti = String(sel.value || '').split('|');
+  const gruppo = +parti[0] || 0;
+  const nome = parti.slice(1).join('|');
+  const voce = gruppo ? vocePliometria(gruppo, nome) : null;
+
+  const dosaggio = voce ? dosaggioDaNota(voce.note) : null;
+  const aggiornamento = {
+    nome: nome,
+    gruppo: gruppo,
+    obiettivo: voce ? voce.obiettivo : '',
+    noteTecnica: voce ? voce.note : ''
+  };
+  if(dosaggio){
+    aggiornamento.serie = dosaggio.serie;
+    aggiornamento.ripetuta = dosaggio.ripetuta;
+  }
+
+  blocco.voci[voceIndice] = Object.assign({}, blocco.voci[voceIndice], aggiornamento);
+
+  sincronizzaArrayBlocchi(cont.id, arr);
+  renderBlocchiUI(cont.id, arr);
+};
 
 function aggiungiVoceAndatura(containerId, bloccoIndice){
   const arr = getBlocchiFromUI(containerId);
@@ -2692,7 +2908,9 @@ window.autoCalcRecuperoAndatura = function(botao){
   const gruppo = +(sotto.getAttribute('data-gruppo') || 1);
   const blocco = botao.closest('.blocco-andature');
   const rpe = blocco ? (+((blocco.querySelector('.b-rpe') || {}).value) || 0) : 0;
-  if(gruppo !== 3 && /^\d+(?:[.,]\d+)?$/.test(misura)) misura = misura + ' m';
+  const tipoBlocco = String(((botao.closest('.blocco-row') || {}).querySelector && botao.closest('.blocco-row').querySelector('.b-tipo') || {}).value || '');
+  const ePliometria = /plio/i.test(tipoBlocco);
+  if(!ePliometria && gruppo !== 3 && /^\d+(?:[.,]\d+)?$/.test(misura)) misura = misura + ' m';
   const stima = stimaRecupero('Andature', serie, misura, 0, rpe);
   const campo = sotto.querySelector('.a-recupero');
   if(campo) campo.value = stima.recupero;
@@ -2734,7 +2952,6 @@ function renderBlocchiUI(containerId, blocchi) {
           <label>Tempo (m:s)</label>
           <input class="b-durata" type="text" placeholder="3:00" value="${inputDurata(b.durata)}" oninput="updateSummary('${containerId}')">
         </div>
-        <span class="b-figura" style="flex:0 0 84px; align-self:center;">${disegnoEsercizioScaled(b, 84, 36)}</span>
         <div class="blocco-field" style="flex:2; min-width:140px;">
           <label>Note</label>
           <input class="b-focus" type="text" placeholder="es. monopodalico, occhi chiusi" value="${esc(b.focus||'')}" oninput="updateSummary('${containerId}')">
@@ -2753,50 +2970,54 @@ function renderBlocchiUI(containerId, blocchi) {
       return;
     }
 
-    // ---- Andature: un blocco, una scheda per esercizio ----
-    if(String(b.tipo) === 'Andature'){
+    // ---- Andature e Pliometria: tabella con più esercizi ----
+    if(String(b.tipo) === 'Andature' || /plio/i.test(b.tipo)){
+      const plio = /plio/i.test(b.tipo);
       const vociBlocco = Array.isArray(b.voci) ? b.voci : [];
-      const schede = vociBlocco.map((v, k) => {
-        const gruppo = +(v.gruppo || gruppoAndaturaDi(v.nome)) || 1;
-        const unita = gruppo === 3 ? 'rip.' : 'm';
-        const etichettaMisura = gruppo === 3 ? 'Ripetizioni' : 'Distanza';
-        const info = (v.obiettivo || v.noteTecnica)
-          ? '<div class="andature-info">' + (v.obiettivo ? '🎯 ' + esc(v.obiettivo) + ' · ' : '') + esc(v.noteTecnica || '') + '</div>'
+      const righeNum = Math.max(1, vociBlocco.length);
+
+      const cellaEsercizio = (v, k) => plio
+        ? '<select class="p-plio" onchange="scegliPliometriaVoce(this)" style="width:100%;">' + opzioniPliometria(((v.gruppo || 0) + '|' + (v.nome || ''))) + '</select>'
+        : '<button type="button" onclick="apriAndature(\'' + containerId + '\', ' + i + ', ' + k + ')">' + esc(v.nome || 'scegli l\'esercizio…') + '</button>';
+
+      const righe = vociBlocco.length ? vociBlocco.map((v, k) => {
+        const gruppo = +(v.gruppo || (plio ? 0 : gruppoAndaturaDi(v.nome))) || 0;
+        const nota = (v.obiettivo || v.noteTecnica)
+          ? '<div class="nota-es">' + (v.obiettivo ? '🎯 ' + esc(v.obiettivo) : '') + (v.obiettivo && v.noteTecnica ? ' · ' : '') + esc(v.noteTecnica || '') + '</div>'
           : '';
-        return '<div class="andature-riga" data-nome="' + esc(v.nome || '') + '" data-gruppo="' + gruppo + '" data-obiettivo="' + esc(v.obiettivo || '') + '" data-note="' + esc(v.noteTecnica || '') + '">' +
-          '<div class="andature-testa">' +
-            '<button type="button" class="andature-nome" onclick="apriAndature(\'' + containerId + '\', ' + i + ', ' + k + ')">' + esc(v.nome || 'scegli l\'esercizio…') + '</button>' +
-            '<button type="button" class="del" onclick="rimuoviVoceAndatura(\'' + containerId + '\', ' + i + ', ' + k + ')">✕</button>' +
-          '</div>' +
-          info +
-          '<div class="andature-campi">' +
-            '<label>Serie <input class="a-serie" type="number" min="1" value="' + (v.serie || '') + '" oninput="updateSummary(\'' + containerId + '\')"></label>' +
-            '<label>' + etichettaMisura + ' <input class="a-misura" type="text" value="' + esc(v.ripetuta || '') + '" oninput="updateSummary(\'' + containerId + '\')"><span class="unita">' + unita + '</span></label>' +
-            '<label>Recupero <input class="a-recupero" type="text" value="' + esc(v.recupero || '') + '"><span class="unita">s</span></label>' +
-            '<button type="button" class="small stima" onclick="autoCalcRecuperoAndatura(this)" title="Stima il recupero">🪄</button>' +
-          '</div>' +
-        '</div>';
-      }).join('');
+        const segnaposto = plio ? 'm / rip.' : (gruppo === 3 ? 'rip.' : 'metri');
+        return '<tr class="andature-riga" data-nome="' + esc(v.nome || '') + '" data-gruppo="' + gruppo + '" data-obiettivo="' + esc(v.obiettivo || '') + '" data-note="' + esc(v.noteTecnica || '') + '">' +
+          (k === 0 ? '<td class="cella-tipo" rowspan="' + righeNum + '"><select class="b-tipo" onchange="cambiaTipoBlocco(this)">' + optionsHtml + '</select></td>' : '') +
+          '<td><div class="nome-es">' + cellaEsercizio(v, k) + '<button type="button" class="del" onclick="rimuoviVoceAndatura(\'' + containerId + '\', ' + i + ', ' + k + ')">✕</button></div>' + nota + '</td>' +
+          '<td><input class="a-serie" type="number" min="1" value="' + (v.serie || '') + '" oninput="updateSummary(\'' + containerId + '\')"></td>' +
+          '<td><input class="a-misura" type="text" placeholder="' + segnaposto + '" value="' + esc(v.ripetuta || '') + '" oninput="updateSummary(\'' + containerId + '\')"></td>' +
+          '<td><div class="rec-cell"><input class="a-recupero" type="text" placeholder="sec" value="' + esc(v.recupero || '') + '"><button type="button" onclick="autoCalcRecuperoAndatura(this)" title="Stima il recupero">🪄</button></div></td>' +
+          (k === 0 ? '<td class="cella-rpe" rowspan="' + righeNum + '"><input class="b-rpe" type="number" min="1" max="10" placeholder="5" value="' + (b.rpe || '') + '" oninput="updateSummary(\'' + containerId + '\')"></td>' : '') +
+        '</tr>';
+      }).join('') : '<tr class="andature-riga"><td class="cella-tipo"><select class="b-tipo" onchange="cambiaTipoBlocco(this)">' + optionsHtml + '</select></td>' +
+        '<td><button type="button" class="small" onclick="aggiungiVoceElenco(\'' + containerId + '\', ' + i + ')" style="margin:0; background:#e7f0fa; color:#0d3b66; border:1px solid #cfd8e3;">＋ scegli il primo esercizio</button></td>' +
+        '<td><input class="a-serie" type="number" value=""></td><td><input class="a-misura" type="text"></td><td><input class="a-recupero" type="text"></td>' +
+        '<td class="cella-rpe"><input class="b-rpe" type="number" min="1" max="10" placeholder="5" value="' + (b.rpe || '') + '" oninput="updateSummary(\'' + containerId + '\')"></td></tr>';
 
       div.className = 'blocco-row blocco-andature';
       div.innerHTML = `
-        <div class="blocco-testa">
-          <div class="blocco-field" style="flex:0 1 120px;">
-            <label>Tipo</label>
-            <select class="b-tipo" onchange="cambiaTipoBlocco(this)">${optionsHtml}</select>
-          </div>
-          <div class="blocco-field" style="flex:0 1 78px;">
-            <label>Tempo</label>
+        <div class="andature-bar">
+          <div class="blocco-field" style="flex:0 1 90px; margin:0;">
+            <label>Tempo (m:s)</label>
             <input class="b-durata" type="text" placeholder="12:00" value="${inputDurata(b.durata)}" oninput="updateSummary('${containerId}')">
           </div>
-          <div class="blocco-field" style="flex:0 1 82px;">
-            <label>RPE</label>
-            <input class="b-rpe" type="number" min="1" max="10" placeholder="5" value="${b.rpe||''}" oninput="updateSummary('${containerId}')">
+          <div class="blocco-field" style="flex:1 1 auto; margin:0; align-self:center;">
+            <span class="hint" style="font-size:11px;">Il carico del blocco è Tempo × RPE.</span>
           </div>
           <button type="button" class="del" onclick="removeBlocco('${containerId}', ${i})">✕</button>
         </div>
-        <div class="andature-lista">${schede}</div>
-        <button type="button" class="small" onclick="aggiungiVoceAndatura('${containerId}', ${i})" style="margin-top:2px; background:#e7f0fa; color:#0d3b66; border:1px solid #cfd8e3; font-size:12px; padding:6px 10px;">＋ Aggiungi andatura</button>`;
+        <div class="andature-scroll">
+          <table class="andature-table">
+            <thead><tr><th>Tipo</th><th>Esercizio</th><th>Serie</th><th>Distanza / Rip.</th><th>Recupero</th><th>RPE</th></tr></thead>
+            <tbody>${righe}</tbody>
+          </table>
+        </div>
+        <button type="button" class="small" onclick="aggiungiVoceElenco('${containerId}', ${i})" style="margin-top:8px; background:#e7f0fa; color:#0d3b66; border:1px solid #cfd8e3; font-size:12px; padding:6px 10px;">＋ Aggiungi ${plio ? 'esercizio' : 'andatura'}</button>`;
 
       const selA = div.querySelector('.b-tipo');
       if(selA){
@@ -2820,13 +3041,6 @@ function renderBlocchiUI(containerId, blocchi) {
           <label>Tempo (m:s)</label>
           <input class="b-durata" type="text" placeholder="10:00" value="${inputDurata(b.durata)}" oninput="updateSummary('${containerId}')">
         </div>
-        <div class="blocco-field" style="flex:1.4; min-width:160px;">
-          <label>Figura</label>
-          <div style="display:flex; gap:6px; align-items:center;">
-            <select class="b-esercizio" onchange="aggiornaFiguraBlocco(this)">${opzioniEsercizi(b.esercizio, b.tipo)}</select>
-            <span class="b-figura" style="flex:0 0 76px;">${disegnoEsercizioScaled(b, 76, 33)}</span>
-          </div>
-        </div>
         <div class="blocco-field" style="flex:4; min-width:220px;">
           <label>Descrizione</label>
           <textarea class="b-focus" rows="2" placeholder="es. corsa lenta, mobilità anche e caviglie, attivazione" oninput="updateSummary('${containerId}')">${esc(b.focus||'')}</textarea>
@@ -2845,67 +3059,39 @@ function renderBlocchiUI(containerId, blocchi) {
       return;
     }
 
-    div.className = 'blocco-row blocco-complesso';
-    div.innerHTML = `
-      <div class="riga-blocco">
-        <div class="blocco-field field-type">
-          <label>Tipo</label>
-          <select class="b-tipo" onchange="cambiaTipoBlocco(this)">${optionsHtml}</select>
-        </div>
-        <div class="blocco-field field-serie">
-          <label>Serie</label>
-          <input class="b-serie" type="number" min="1" placeholder="5" value="${b.serie||''}" oninput="updateSummary('${containerId}')">
-        </div>
-        <div class="blocco-field field-ripetuta">
-          <label>Tipologia</label>
-          <input class="b-ripetuta" type="text" placeholder="es. 200 m" value="${esc(b.ripetuta||'')}">
-        </div>
-        <div class="blocco-field field-durata">
-          <label>Tempo (m:s)</label>
-          <input class="b-durata" type="text" placeholder="12:30" value="${inputDurata(b.durata)}" oninput="updateSummary('${containerId}')">
-        </div>
-        <div class="blocco-field field-rpe">
-          <label>RPE previsto</label>
-          <div style="display:flex; align-items:center; gap:6px;">
-            <input class="b-rpe" type="number" placeholder="5" value="${b.rpe||''}" oninput="updateSummary('${containerId}')" style="width:56px; flex:0 0 56px;">
-            <span class="block-load-display" style="font-weight:700; font-size:12px; color:#52606d; white-space:nowrap;">${getSemaforo(caricoIniziale, 'block')} ${caricoIniziale}</span>
-          </div>
-        </div>
-      </div>
+    const rincorsa = /rincors/i.test(b.tipo);
+    const velocita = /velocit/i.test(b.tipo);
 
-      <div class="riga-blocco">
-        <div class="blocco-field" style="flex:1.6; min-width:190px;">
-          <label>Figura</label>
-          <div style="display:flex; gap:6px; align-items:center;">
-            <select class="b-esercizio" style="min-width:110px;" onchange="aggiornaFiguraBlocco(this)">${opzioniEsercizi(b.esercizio, b.tipo)}</select>
-            <span class="b-figura" style="flex:0 0 76px;">${disegnoEsercizioScaled(b, 76, 33)}</span>
-          </div>
-        </div>
-        <div class="blocco-field field-salti">
-          <label>Salti · Contatti</label>
-          <div style="display:flex; gap:4px;">
-            <input class="b-salti" type="number" min="0" placeholder="salti" value="${b.salti||''}" oninput="updateSummary('${containerId}')">
-            <input class="b-contatti" type="number" min="0" placeholder="contatti" value="${b.contatti||''}" oninput="updateSummary('${containerId}')">
-          </div>
-        </div>
-        <div class="blocco-field field-recupero">
-          <label>Rec. ripetute</label>
-          <div style="display:flex; gap:4px;">
-            <input class="b-recupero" type="text" placeholder="es. 20s" value="${esc(b.recupero||'')}" oninput="updateSummary('${containerId}')">
-            <button type="button" class="small" style="margin:0; padding:6px 8px; background:#e7f0fa; border:1px solid #cfd8e3;" title="Stima il recupero da tipo di lavoro, serie, tipologia, tempo del blocco e RPE" onclick="autoCalcRecovery(this)">🪄</button>
-          </div>
-        </div>
-        <div class="blocco-field field-recupero-fine">
-          <label>Rec. fine ripetute</label>
-          <input class="b-recupero-fine" type="text" placeholder="es. 5 min" value="${esc(b.recuperoFine||'')}" oninput="updateSummary('${containerId}')">
-        </div>
-        <div class="blocco-field field-focus">
-          <label>Focus / Esercizio</label>
-          <input class="b-focus" type="text" placeholder="es. 6x rincorsa" value="${esc(b.focus||'')}" oninput="updateSummary('${containerId}')">
-        </div>
-        <button type="button" class="del" onclick="removeBlocco('${containerId}', ${i})" style="margin-bottom:4px;">✕</button>
-      </div>
-    `;
+    const campoHtml = (classe, etichetta, contenuto) =>
+      '<div class="blocco-field ' + classe + '"><label>' + etichetta + '</label>' + contenuto + '</div>';
+
+    const fTipo = campoHtml('field-type', 'Tipo', `<select class="b-tipo" onchange="cambiaTipoBlocco(this)">${optionsHtml}</select>`);
+    const fSerie = campoHtml('field-serie', 'Serie', `<input class="b-serie" type="number" min="1" placeholder="5" value="${b.serie||''}" oninput="updateSummary('${containerId}')">`);
+    const fTipologia = campoHtml('field-ripetuta', 'Tipologia', `<input class="b-ripetuta" type="text" placeholder="es. 30 m" value="${esc(b.ripetuta||'')}"${velocita ? ` oninput="aggiornaVelocitaBlocco(this)"` : ''}>`);
+    const fSplit = velocita ? campoHtml('field-split', 'Tempo prova', `<div style="display:flex; align-items:center; gap:5px;"><input class="b-split" type="text" placeholder="3&quot;20" value="${esc(b.tempoDistanza||'')}" oninput="aggiornaVelocitaBlocco(this)"><span class="vel-display">${velocitaTesto(b.ripetuta, b.tempoDistanza)}</span></div>`) : '';
+    const fTempo = campoHtml('field-durata', 'Tempo (m:s)', `<input class="b-durata" type="text" placeholder="12:30" value="${inputDurata(b.durata)}" oninput="updateSummary('${containerId}')">`);
+    const fRpe = campoHtml('field-rpe', 'RPE previsto', `<div style="display:flex; align-items:center; gap:5px;"><input class="b-rpe" type="number" min="1" max="10" placeholder="5" value="${b.rpe||''}" oninput="updateSummary('${containerId}')" style="width:50px; flex:0 0 50px;"><span class="block-load-display" style="font-weight:700; font-size:11px; color:#52606d; white-space:nowrap;">${getSemaforo(caricoIniziale, 'block')} ${caricoIniziale}</span></div>`);
+    const fFocus = campoHtml('field-focus', 'Focus / Esercizio', `<input class="b-focus" type="text" placeholder="es. 6x rincorsa" value="${esc(b.focus||'')}" oninput="updateSummary('${containerId}')">`);
+    const fSalti = velocita ? '' : campoHtml('field-salti', 'Salti · Contatti', `<div style="display:flex; gap:4px;"><input class="b-salti" type="number" min="0" placeholder="salti" value="${b.salti||''}" oninput="updateSummary('${containerId}')"><input class="b-contatti" type="number" min="0" placeholder="contatti" value="${b.contatti||''}" oninput="updateSummary('${containerId}')"></div>`);
+    const fRec = campoHtml('field-recupero', 'Rec. ripetute', `<input class="b-recupero" type="text" placeholder="20s" value="${esc(b.recupero||'')}" oninput="updateSummary('${containerId}')">`);
+    const fRecFine = campoHtml('field-recupero-fine', 'Rec. fine rip.', `<input class="b-recupero-fine" type="text" placeholder="5 min" value="${esc(b.recuperoFine||'')}" oninput="updateSummary('${containerId}')">`);
+    const bStima = '<button type="button" class="small" style="margin:0 0 1px; padding:6px 8px; background:#e7f0fa; border:1px solid #cfd8e3;" title="Stima il tempo di recupero" onclick="autoCalcRecovery(this)">🪄</button>';
+    const bDel = `<button type="button" class="del" onclick="removeBlocco('${containerId}', ${i})" style="margin-left:auto;">✕</button>`;
+
+    const sequenza = rincorsa
+      ? [fTipo, fSerie, fTipologia, fSalti, fFocus, fRpe, fTempo, bStima, bDel]
+      : [fTipo, fSerie, fTipologia, fSplit, fRpe, fSalti, fRec, fRecFine, fFocus, fTempo, bStima, bDel];
+
+    const pliometria = /plio/i.test(b.tipo);
+    const notaPlio = pliometria && (b.obiettivo || b.noteTecnica)
+      ? '<div class="nota-blocco">' + (b.obiettivo ? '🎯 ' + esc(b.obiettivo) : '') + (b.obiettivo && b.noteTecnica ? ' · ' : '') + esc(b.noteTecnica || '') + '</div>'
+      : '';
+
+    div.className = 'blocco-row blocco-complesso';
+    div.setAttribute('data-obiettivo', b.obiettivo || '');
+    div.setAttribute('data-note', b.noteTecnica || '');
+    div.setAttribute('data-gruppo-plio', b.gruppoPlio || 0);
+    div.innerHTML = '<div class="riga-blocco">' + sequenza.filter(Boolean).join('') + '</div>' + notaPlio;
 
     // andature: obiettivo, nota tecnica e pulsante per cambiare esercizio
     if(String(b.tipo) === 'Andature'){
@@ -2968,18 +3154,26 @@ function getBlocchiFromUI(containerId) {
     const obiettivo = row.getAttribute('data-obiettivo') || '';
     const noteTecnica = row.getAttribute('data-note') || '';
     const gruppoAndatura = +(row.getAttribute('data-gruppo-andatura') || 0);
-    if(String(tipo) === 'Andature'){
+    if(String(tipo) === 'Andature' || /plio/i.test(tipo)){
       const voci = [];
       Array.prototype.slice.call(row.querySelectorAll('.andature-riga')).forEach(function(f){
         const vval = function(sel){ const el = f.querySelector(sel); return el ? String(el.value || '') : ''; };
+        const selPlio = f.querySelector('.p-plio');
+        let nomeVoce = f.getAttribute('data-nome') || '';
+        let gruppoVoce = +(f.getAttribute('data-gruppo') || 1);
+        if(selPlio){
+          const pezzi = String(selPlio.value || '').split('|');
+          gruppoVoce = +pezzi[0] || 0;
+          nomeVoce = pezzi.slice(1).join('|');
+        }
         voci.push({
-          nome: f.getAttribute('data-nome') || '',
+          nome: nomeVoce,
           serie: +vval('.a-serie') || 0,
           ripetuta: vval('.a-misura').trim(),
           recupero: vval('.a-recupero').trim(),
           obiettivo: f.getAttribute('data-obiettivo') || '',
           noteTecnica: f.getAttribute('data-note') || '',
-          gruppo: +(f.getAttribute('data-gruppo') || 1)
+          gruppo: gruppoVoce
         });
       });
       blocchi.push({tipo, durata, rpe, recupero:'', recuperoFine:'', focus:'', esercizio:'', voci});
