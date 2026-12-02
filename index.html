@@ -451,7 +451,7 @@
   </div>
 
   <header>
-    <h1>🏅 ALTO & ASTA Manager — Gestione Allenamenti <span id="appVersione" style="font-size:11px; font-weight:700; background:#e7f0fa; color:#0d3b66; border:1px solid #cfd8e3; border-radius:10px; padding:2px 8px; vertical-align:middle;">v104</span></h1>
+    <h1>🏅 ALTO & ASTA Manager — Gestione Allenamenti <span id="appVersione" style="font-size:11px; font-weight:700; background:#e7f0fa; color:#0d3b66; border:1px solid #cfd8e3; border-radius:10px; padding:2px 8px; vertical-align:middle;">v105</span></h1>
     <div class="user-info">
       <span id="userInfoSpan">👤 <b id="coachNameDisplay"></b></span>
       <button id="btnTema" title="Cambia tema chiaro/scuro">🌙</button>
@@ -639,7 +639,7 @@
         <div class="card">
           <h3>Allenamenti Assegnati</h3>
           <table>
-            <thead><tr><th>Data</th><th>Modello</th><th>Blocchi</th></tr></thead>
+            <thead><tr><th>Data</th><th>Modello</th><th>Blocchi</th><th></th></tr></thead>
             <tbody id="homeTblPlan"></tbody>
           </table>
         </div>
@@ -2089,7 +2089,7 @@ function loadData(){
   }catch(e){ console.warn(e); db = normalizzaDati(null); }
 }
 
-const VERSIONE = '104';
+const VERSIONE = '105';
 
 const TIPI_STANDARD = ['Riscaldamento', 'Mobilità', 'Andature', 'Velocità', 'Rincorsa', 'Tecnica di salto', 'Pliometria', 'Forza', 'Gara / Test', 'Recupero', 'Ostacoli', 'Reattività', 'Propriocezione', 'Tempo di Reazione'];
 
@@ -5370,11 +5370,14 @@ function renderHomeScheda() {
   const plan = db.sessions.filter(s => s.atletaId === id && s.stato === 'pianificata').sort((x,y)=>x.data.localeCompare(y.data));
   const tPlan = document.getElementById('homeTblPlan');
   tPlan.innerHTML = '';
-  if(!plan.length) tPlan.innerHTML = '<tr><td colspan="3" style="text-align:center; color:#7b8794;">Nessun allenamento in programma</td></tr>';
+  if(!plan.length) tPlan.innerHTML = '<tr><td colspan="4" style="text-align:center; color:#7b8794;">Nessun allenamento in programma</td></tr>';
   plan.forEach(s => {
     const tipi = s.blocchi.map(testoBlocco).join(' + ');
+    const azione = isAthleteMode
+      ? `<button class="ok small" onclick="segnaCompletataAtleta('${s.id}')" style="margin:0;">Completato</button>`
+      : '<span style="font-size:11px; color:#9aa7b4;">—</span>';
     const tr = document.createElement('tr');
-    tr.innerHTML = `<td>${esc(s.data)}</td><td><b>${esc(s.planName||'Personalizzato')}</b></td><td>${esc(tipi)}</td>`;
+    tr.innerHTML = `<td style="white-space:nowrap;">${esc(s.data)}</td><td><b>${esc(s.planName||'Personalizzato')}</b></td><td style="white-space:normal; line-height:1.45; word-break:break-word; min-width:240px;">${esc(tipi)}</td><td style="white-space:nowrap;">${azione}</td>`;
     tPlan.appendChild(tr);
   });
 
@@ -7900,7 +7903,58 @@ const SQL_SETUP = [
 "end;",
 "$fr$;",
 "",
-"grant execute on function public.atleta_rpe(text, text, text, int) to anon, authenticated;"
+"grant execute on function public.atleta_rpe(text, text, text, int) to anon, authenticated;",
+"",
+"create or replace function public.atleta_completa(p_codice text, p_pin text, p_sessione text)",
+"returns boolean",
+"language plpgsql security definer set search_path = public, extensions",
+"as $fc$",
+"declare",
+"  v_hash text; v_coach uuid; v_data jsonb; v_ath jsonb; v_id text; v_sess jsonb;",
+"begin",
+"  v_hash := 'sha256:' || encode(digest(coalesce(p_pin, ''), 'sha256'), 'hex');",
+"",
+"  select cd.coach_id, cd.data into v_coach, v_data",
+"  from public.coach_data cd",
+"  where exists (",
+"    select 1 from jsonb_array_elements(coalesce(cd.data->'athletes', '[]'::jsonb)) a",
+"    where lower(coalesce(a->>'codice', '')) = lower(coalesce(p_codice, ''))",
+"      and coalesce(a->>'password', '') in (v_hash, coalesce(p_pin, ''))",
+"  ) limit 1;",
+"  if v_data is null then return false; end if;",
+"",
+"  select a into v_ath from jsonb_array_elements(coalesce(v_data->'athletes', '[]'::jsonb)) a",
+"   where lower(coalesce(a->>'codice', '')) = lower(coalesce(p_codice, '')) limit 1;",
+"  v_id := v_ath->>'id';",
+"",
+"  select s into v_sess from jsonb_array_elements(coalesce(v_data->'sessions', '[]'::jsonb)) s",
+"   where s->>'id' = p_sessione limit 1;",
+"  if v_sess is null or (v_sess->>'atletaId') <> v_id then return false; end if;",
+"",
+"  update public.coach_data cd",
+"     set data = jsonb_set(cd.data, '{sessions}', (",
+"           select jsonb_agg(",
+"             case when e->>'id' = p_sessione",
+"               then e || jsonb_build_object(",
+"                      'stato', 'completata',",
+"                      'completamento', 'completo',",
+"                      'completataIl', to_char(now() at time zone 'utc', 'YYYY-MM-DD\"T\"HH24:MI:SS\"Z\"'))",
+"               else e end)",
+"           from jsonb_array_elements(coalesce(cd.data->'sessions', '[]'::jsonb)) e)),",
+"         updated_at = now()",
+"   where cd.coach_id = v_coach;",
+"",
+"  begin",
+"    update public.sessions set stato = 'completata', completamento = 'completo'",
+"     where id = p_sessione and coach_id = v_coach;",
+"  exception when undefined_column then null;",
+"  end;",
+"",
+"  return true;",
+"end;",
+"$fc$;",
+"",
+"grant execute on function public.atleta_completa(text, text, text) to anon, authenticated;"
 ].join('\n');
 
 /* --- pannello di configurazione del cloud (schermata di accesso) --- */
@@ -8904,6 +8958,34 @@ function proponiValutazioneRpe(){
   if(!lista.length) return;
   rpeGiaProposto = true;
   setTimeout(() => apriValutazioneRpe(lista[0].id), 700);
+}
+
+async function cloudCompletaSessione(sessioneId){
+  return await cloudRichiesta('POST', '/rest/v1/rpc/atleta_completa', {
+    p_codice: credenzialiAtleta.codice,
+    p_pin: credenzialiAtleta.pin,
+    p_sessione: sessioneId
+  }, { noAuth: true });
+}
+
+async function segnaCompletataAtleta(sessioneId){
+  const sessione = (db.sessions || []).filter(x => x.id === sessioneId)[0];
+  if(!sessione) return;
+  if(sessione.stato === 'completata'){ apriValutazioneRpe(sessioneId); return; }
+
+  sessione.stato = 'completata';
+  sessione.completamento = 'completo';
+  sessione.completataIl = new Date().toISOString();
+
+  if(cloudAttivo() && cloudAtleta && credenzialiAtleta.codice){
+    try{ await cloudCompletaSessione(sessioneId); }
+    catch(e){ alert('Non riesco a registrare il completamento: ' + messaggioCloud(e.message)); }
+  } else {
+    saveData();
+  }
+
+  renderAll();
+  apriValutazioneRpe(sessioneId);
 }
 
 async function cloudRpeAtleta(sessioneId, rpe){
