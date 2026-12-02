@@ -454,7 +454,7 @@
   </div>
 
   <header>
-    <h1>🏅 ALTO & ASTA Manager — Gestione Allenamenti <span id="appVersione" style="font-size:11px; font-weight:700; background:#e7f0fa; color:#0d3b66; border:1px solid #cfd8e3; border-radius:10px; padding:2px 8px; vertical-align:middle;">v106</span></h1>
+    <h1>🏅 ALTO & ASTA Manager — Gestione Allenamenti <span id="appVersione" style="font-size:11px; font-weight:700; background:#e7f0fa; color:#0d3b66; border:1px solid #cfd8e3; border-radius:10px; padding:2px 8px; vertical-align:middle;">v107</span></h1>
     <div class="user-info">
       <span id="userInfoSpan">👤 <b id="coachNameDisplay"></b></span>
       <button id="btnTema" title="Cambia tema chiaro/scuro">🌙</button>
@@ -2092,7 +2092,7 @@ function loadData(){
   }catch(e){ console.warn(e); db = normalizzaDati(null); }
 }
 
-const VERSIONE = '106';
+const VERSIONE = '107';
 
 const TIPI_STANDARD = ['Riscaldamento', 'Mobilità', 'Andature', 'Velocità', 'Rincorsa', 'Tecnica di salto', 'Pliometria', 'Forza', 'Gara / Test', 'Recupero', 'Ostacoli', 'Reattività', 'Propriocezione', 'Tempo di Reazione'];
 
@@ -2478,6 +2478,23 @@ function dettagliBlocco(b){
   if(b.recuperoFine) parti.push('poi ' + b.recuperoFine);
   return parti.join(' · ');
 }
+/* elenco completo dei blocchi di una seduta, uno per riga */
+function dettaglioBlocchiHtml(s){
+  const blocchi = (s && Array.isArray(s.blocchi)) ? s.blocchi : [];
+  if(!blocchi.length) return '<span style="color:#9aa7b4;">—</span>';
+  const righe = blocchi.map(b => {
+    const dettagli = dettagliBlocco(b);
+    const parti = [esc(b.tipo || '—')];
+    if(dettagli) parti.push(' — ' + esc(dettagli));
+    if(+b.durata) parti.push(' · ' + esc(inputDurata(b.durata)));
+    if(+b.rpe) parti.push(' · RPE ' + (+b.rpe));
+    if(+b.salti) parti.push(' · ' + (+b.salti) + ' salti');
+    if(+b.contatti) parti.push(' · ' + (+b.contatti) + ' contatti');
+    return '<li style="margin:1px 0;">' + parti.join('') + '</li>';
+  }).join('');
+  return '<ul style="margin:0; padding-left:16px; font-size:12.5px; line-height:1.5;">' + righe + '</ul>';
+}
+
 function testoBlocco(b){
   const d = dettagliBlocco(b);
   return (b && b.tipo ? b.tipo : '—') + (d ? ' — ' + d : '');
@@ -4157,7 +4174,7 @@ function renderSedute(){
     const durataTot = durataDiSessione(s); const caricoTot = caricoDiSessione(s);
     const esitoBadge = (s.completamento === 'parziale') ? ' <span class="pill" style="background:#fff3cd; color:#856404; font-weight:700;">parziale ' + Math.round(quota * 100) + '%</span>' : '';
     const tr=document.createElement('tr');
-    tr.innerHTML=`<td>${esc(s.data)}${esitoBadge}</td><td>${esc(nomeAtleta(s.atletaId))}</td><td style="font-size:12px; max-width:220px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;" title="${esc(tipi)}">${esc(tipi||'—')}</td><td>${testoDurata(durataTot)}</td><td>${getSemaforo(caricoTot, 'session')} ${Math.round(caricoTot)}${caricoStimato(s) ? ' <span style="font-size:10px; color:#9aa7b4;">stimato</span>' : ''}</td><td>${
+    tr.innerHTML=`<td>${esc(s.data)}${esitoBadge}</td><td>${esc(nomeAtleta(s.atletaId))}</td><td style="font-size:12px; white-space:normal; line-height:1.45; overflow-wrap:anywhere;">${esc(tipi||'—')}</td><td>${testoDurata(durataTot)}</td><td>${getSemaforo(caricoTot, 'session')} ${Math.round(caricoTot)}${caricoStimato(s) ? ' <span style="font-size:10px; color:#9aa7b4;">stimato</span>' : ''}</td><td>${
       isAthleteMode
         ? (rpePercepito(s) !== null
             ? '<span class="pill" style="background:#e6f4ea; color:#1e7d34; font-weight:700;">RPE ' + rpePercepito(s) + '</span> <button class="small" onclick="apriValutazioneRpe(\'' + s.id + '\')">Modifica</button>'
@@ -5380,7 +5397,7 @@ function renderHomeScheda() {
       ? `<button class="ok small" onclick="segnaCompletataAtleta('${s.id}')" style="margin:0;">Completato</button>`
       : '<span style="font-size:11px; color:#9aa7b4;">—</span>';
     const tr = document.createElement('tr');
-    tr.innerHTML = `<td style="white-space:nowrap;">${esc(s.data)}</td><td><b>${esc(s.planName||'Personalizzato')}</b></td><td style="white-space:normal; line-height:1.45; word-break:break-word; min-width:240px;">${esc(tipi)}</td><td style="white-space:nowrap;">${azione}</td>`;
+    tr.innerHTML = `<td style="white-space:nowrap; vertical-align:top;">${esc(s.data)}</td><td style="vertical-align:top;"><b>${esc(s.planName||'Personalizzato')}</b><br><span style="font-size:11px; color:#7b8794;">${esc(testoDurata(durataDiSessione(s)))} · carico ${Math.round(caricoDiSessione(s))}</span></td><td style="white-space:normal; line-height:1.45; word-break:break-word; min-width:240px; vertical-align:top;">${dettaglioBlocchiHtml(s)}</td><td style="white-space:nowrap; vertical-align:top;">${azione}</td>`;
     tPlan.appendChild(tr);
   });
   etichetteTabella('homeTblPlan');
