@@ -464,7 +464,7 @@
   </div>
 
   <header>
-    <h1>🏅 ALTO & ASTA Manager — Gestione Allenamenti <span id="appVersione" style="font-size:11px; font-weight:700; background:#e7f0fa; color:#0d3b66; border:1px solid #cfd8e3; border-radius:10px; padding:2px 8px; vertical-align:middle;">v121</span></h1>
+    <h1>🏅 ALTO & ASTA Manager — Gestione Allenamenti <span id="appVersione" style="font-size:11px; font-weight:700; background:#e7f0fa; color:#0d3b66; border:1px solid #cfd8e3; border-radius:10px; padding:2px 8px; vertical-align:middle;">v122</span></h1>
     <div class="user-info">
       <span id="userInfoSpan">👤 <b id="coachNameDisplay"></b></span>
       <button id="btnTema" title="Cambia tema chiaro/scuro">🌙</button>
@@ -2180,7 +2180,7 @@ function loadData(){
   }catch(e){ console.warn(e); db = normalizzaDati(null); }
 }
 
-const VERSIONE = '121';
+const VERSIONE = '122';
 
 const TIPI_STANDARD = ['Riscaldamento', 'Mobilità', 'Andature', 'Velocità', 'Rincorsa', 'Tecnica di salto', 'Pliometria', 'Forza', 'Gara / Test', 'Recupero', 'Ostacoli', 'Reattività', 'Propriocezione', 'Tempo di Reazione'];
 
@@ -2662,9 +2662,12 @@ function apriDettaglioSessione(sessioneId){
   if(titolo) titolo.textContent = 'Allenamento del ' + s.data;
   if(corpo) corpo.innerHTML = htmlDettaglioSessione(s);
   if(btn){
-    const puoCompletare = isAthleteMode && s.stato !== 'completata';
-    btn.style.display = puoCompletare ? 'block' : 'none';
-    btn.onclick = function(){ chiudiDettaglioSessione(); segnaCompletataAtleta(s.id); };
+    const daCompletare = isAthleteMode && s.stato !== 'completata';
+    const puoCheckout = isAthleteMode && s.stato === 'completata';
+    btn.style.display = (daCompletare || puoCheckout) ? 'block' : 'none';
+    btn.textContent = daCompletare ? 'Segna come completato' : 'Compila / modifica il check-out';
+    if(daCompletare) btn.onclick = function(){ chiudiDettaglioSessione(); segnaCompletataAtleta(s.id); };
+    else btn.onclick = function(){ chiudiDettaglioSessione(); apriValutazioneRpe(s.id); };
   }
   if(modal) modal.style.display = 'flex';
 }
@@ -4432,7 +4435,8 @@ function renderSedute(){
     tr.innerHTML=`<td>${esc(s.data)}${esitoBadge}</td><td>${esc(nomeAtleta(s.atletaId))}</td><td style="font-size:12px; white-space:normal; line-height:1.45; overflow-wrap:anywhere;">${esc(tipi||'—')}${rigaCheckout(s)}</td><td>${testoDurata(durataTot)}</td><td>${getSemaforo(caricoTot, 'session')} ${Math.round(caricoTot)}${caricoStimato(s) ? ' <span style="font-size:10px; color:#9aa7b4;">stimato</span>' : ''}</td><td style="white-space:nowrap;">${
       isAthleteMode
         ? (rpePercepito(s) !== null
-            ? '<span class="pill" style="background:#e6f4ea; color:#1e7d34; font-weight:700;">RPE ' + rpePercepito(s) + '</span>'
+            ? '<span class="pill" style="background:#e6f4ea; color:#1e7d34; font-weight:700;">RPE ' + rpePercepito(s) + '</span> ' +
+              '<button class="small" onclick="apriValutazioneRpe(\'' + s.id + '\')" title="Modifica il check-out" style="margin:0; padding:3px 7px; font-size:12px; background:#e7f0fa; color:#0d3b66; border:1px solid #cfd8e3;">✎</button>'
             : '<button class="small" onclick="apriValutazioneRpe(\'' + s.id + '\')" style="background:#e7f0fa; color:#0d3b66; border:1px solid #cfd8e3;">Check-out</button>')
         : ('<button class="small" data-edit="' + s.id + '" data-target="sedute" title="Correggi un dato di questa seduta svolta" style="margin:0; padding:3px 7px; font-size:12px; background:#f1f4f8; color:#7b8794; border:1px solid #e3e9f0;">✎</button>')
     }</td>`;
@@ -5665,7 +5669,10 @@ function renderHomeScheda() {
   done.forEach(s => {
     const tipi = s.blocchi.map(testoBlocco).join(' + ');
     const tr = document.createElement('tr');
-    tr.innerHTML = `<td>${esc(s.data)}</td><td>${esc(tipi)}</td><td>${esc(s.note||'—')}</td>`;
+    const azioneCheckout = isAthleteMode
+      ? ' <button class="small" onclick="apriValutazioneRpe(\'' + s.id + '\')" title="Check-out" style="margin:0; padding:3px 7px; font-size:12px; background:#e7f0fa; color:#0d3b66; border:1px solid #cfd8e3;">✎</button>'
+      : '';
+    tr.innerHTML = `<td>${esc(s.data)}</td><td>${esc(tipi)}</td><td>${esc(s.note||'—')}${azioneCheckout}</td>`;
     tDone.appendChild(tr);
   });
   aggiornaConteggioSvolte(done.length);
