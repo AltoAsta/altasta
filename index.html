@@ -363,9 +363,26 @@
     .blocco-testa .del{margin-left:0;}
   }
 
-  /* su schermo stretto la tabella degli esercizi diventa un elenco di schede */
+
+  /* sul telefono ogni esercizio diventa una scheda: niente colonne nascoste */
   @media (max-width: 700px){
-      border:1px solid var(--bordo); border-radius:10px; padding:8px; margin-bottom:8px; background:#fbfcfd;}
+    .andature-scroll{overflow-x:visible;}
+    .andature-table{display:block; width:100%; max-width:100%; table-layout:auto; border:0; background:transparent; overflow:visible;}
+    .andature-table thead{display:none;}
+    .andature-table tbody{display:block;}
+    .andature-table tr{display:grid; grid-template-columns:1fr 1fr; gap:6px 10px;
+      border:1px solid var(--bordo); border-radius:10px; padding:9px 10px; margin-bottom:9px; background:#fbfcfd;}
+    .andature-table td{display:block; border:0; padding:0; overflow:visible; min-width:0;}
+    .andature-table td::before{content:attr(data-etichetta); display:block; font-size:9px; font-weight:700;
+      text-transform:uppercase; letter-spacing:.04em; color:#7b8794; margin-bottom:2px;}
+    .andature-table td:not([data-etichetta])::before{content:''; margin:0;}
+    .andature-table td.cella-nome,
+    .andature-table td.cella-tipo,
+    .andature-table td.cella-azioni{grid-column:1 / -1;}
+    .andature-table td.cella-tipo::before,
+    .andature-table td.cella-azioni::before{content:'';}
+    .andature-table td.cella-azioni{padding-top:2px;}
+    body[data-tema="scuro"] .andature-table tr{background:#16222f; border-color:#22303f;}
   }
 
 </style>
@@ -480,7 +497,7 @@
   </div>
 
   <header>
-    <h1>🏅 ALTO & ASTA Manager — Gestione Allenamenti <span id="appVersione" style="font-size:11px; font-weight:700; background:#e7f0fa; color:#0d3b66; border:1px solid #cfd8e3; border-radius:10px; padding:2px 8px; vertical-align:middle;">v154</span></h1>
+    <h1>🏅 ALTO & ASTA Manager — Gestione Allenamenti <span id="appVersione" style="font-size:11px; font-weight:700; background:#e7f0fa; color:#0d3b66; border:1px solid #cfd8e3; border-radius:10px; padding:2px 8px; vertical-align:middle;">v155</span></h1>
     <div class="user-info">
       <span id="userInfoSpan">👤 <b id="coachNameDisplay"></b></span>
       <button id="btnTema" title="Cambia tema chiaro/scuro">🌙</button>
@@ -2223,7 +2240,7 @@ function loadData(){
   }catch(e){ console.warn(e); db = normalizzaDati(null); }
 }
 
-const VERSIONE = '154';
+const VERSIONE = '155';
 
 const TIPI_STANDARD = ['Riscaldamento', 'Mobilità', 'Andature', 'Velocità', 'Rincorsa', 'Tecnica di salto', 'Pliometria', 'Forza', 'Gara / Test', 'Recupero', 'Ostacoli', 'Reattività', 'Propriocezione', 'Tempo di Reazione'];
 
@@ -3459,17 +3476,17 @@ function renderBlocchiUI(containerId, blocchi) {
         return '<tr class="andature-riga" data-nome="' + esc(v.nome || '') + '" data-gruppo="' + gruppo + '" data-obiettivo="' + esc(v.obiettivo || '') + '" data-note="' + esc(v.noteTecnica || '') + '">' +
           (k === 0 ? '<td class="cella-tipo" rowspan="' + righeNum + '" style="width:132px;"><select class="b-tipo" onchange="cambiaTipoBlocco(this)">' + optionsHtml + '</select></td>' : '') +
           '<td class="cella-nome"' + (notaTesto ? ' title="' + esc(notaTesto) + '"' : '') + '><div class="nome-es">' + cellaEsercizio(v, k) + occhio + '<button type="button" class="del" onclick="rimuoviVoceAndatura(\'' + containerId + '\', ' + i + ', ' + k + ')">✕</button></div>' + nota + '</td>' +
-          '<td><input class="a-serie" type="number" min="1" value="' + (v.serie || '') + '" oninput="updateSummary(\'' + containerId + '\')"></td>' +
-          '<td><input class="a-misura" type="text" placeholder="' + segnaposto + '" value="' + esc(v.ripetuta || '') + '" oninput="updateSummary(\'' + containerId + '\')"></td>' +
-          '<td><div class="rec-cell"><input class="a-recupero" type="text" placeholder="sec" value="' + esc(v.recupero || '') + '"><button type="button" onclick="autoCalcRecuperoAndatura(this)" title="Stima il recupero">🪄</button></div></td>' +
-          (k === 0 ? '<td class="cella-rpe" rowspan="' + righeNum + '"><input class="b-rpe" type="number" min="1" max="10" placeholder="5" value="' + (b.rpe || '') + '" oninput="updateSummary(\'' + containerId + '\')"></td>' : '') +
-          (k === 0 ? '<td class="cella-tempo" rowspan="' + righeNum + '"><input class="b-durata" type="text" placeholder="12:00" value="' + inputDurata(b.durata) + '" oninput="updateSummary(\'' + containerId + '\')"></td>' : '') +
+          '<td data-etichetta="Serie"><input class="a-serie" type="number" min="1" value="' + (v.serie || '') + '" oninput="updateSummary(\'' + containerId + '\')"></td>' +
+          '<td data-etichetta="Distanza / Rip."><input class="a-misura" type="text" placeholder="' + segnaposto + '" value="' + esc(v.ripetuta || '') + '" oninput="updateSummary(\'' + containerId + '\')"></td>' +
+          '<td data-etichetta="Recupero"><div class="rec-cell"><input class="a-recupero" type="text" placeholder="sec" value="' + esc(v.recupero || '') + '"><button type="button" onclick="autoCalcRecuperoAndatura(this)" title="Stima il recupero">🪄</button></div></td>' +
+          (k === 0 ? '<td class="cella-rpe" data-etichetta="RPE" rowspan="' + righeNum + '"><input class="b-rpe" type="number" min="1" max="10" placeholder="5" value="' + (b.rpe || '') + '" oninput="updateSummary(\'' + containerId + '\')"></td>' : '') +
+          (k === 0 ? '<td class="cella-tempo" data-etichetta="Tempo" rowspan="' + righeNum + '"><input class="b-durata" type="text" placeholder="12:00" value="' + inputDurata(b.durata) + '" oninput="updateSummary(\'' + containerId + '\')"></td>' : '') +
         '</tr>';
       }).join('') : '<tr class="andature-riga"><td class="cella-tipo" style="width:132px;"><select class="b-tipo" onchange="cambiaTipoBlocco(this)">' + optionsHtml + '</select></td>' +
         '<td><button type="button" class="small" onclick="aggiungiVoceElenco(\'' + containerId + '\', ' + i + ')" style="margin:0; background:#e7f0fa; color:#0d3b66; border:1px solid #cfd8e3;">＋ scegli il primo esercizio</button></td>' +
-        '<td><input class="a-serie" type="number" value=""></td><td><input class="a-misura" type="text"></td><td><input class="a-recupero" type="text"></td>' +
-        '<td class="cella-rpe"><input class="b-rpe" type="number" min="1" max="10" placeholder="5" value="' + (b.rpe || '') + '" oninput="updateSummary(\'' + containerId + '\')"></td>' +
-        '<td class="cella-tempo"><input class="b-durata" type="text" placeholder="12:00" value="' + inputDurata(b.durata) + '" oninput="updateSummary(\'' + containerId + '\')"></td></tr>';
+        '<td data-etichetta="Serie"><input class="a-serie" type="number" value=""></td><td data-etichetta="Distanza / Rip."><input class="a-misura" type="text"></td><td data-etichetta="Recupero"><input class="a-recupero" type="text"></td>' +
+        '<td class="cella-rpe" data-etichetta="RPE"><input class="b-rpe" type="number" min="1" max="10" placeholder="5" value="' + (b.rpe || '') + '" oninput="updateSummary(\'' + containerId + '\')"></td>' +
+        '<td class="cella-tempo" data-etichetta="Tempo"><input class="b-durata" type="text" placeholder="12:00" value="' + inputDurata(b.durata) + '" oninput="updateSummary(\'' + containerId + '\')"></td></tr>';
 
       div.className = 'blocco-row blocco-andature';
       div.innerHTML = `
@@ -3509,10 +3526,10 @@ function renderBlocchiUI(containerId, blocchi) {
           : '<input class="t-esercizio" type="text" placeholder="es. valicata" value="' + esc(v.nome || '') + '" style="width:100%;">';
         return '<tr class="tecnica-riga" data-nome="' + esc(v.nome || '') + '">' +
           '<td class="cella-nome">' + cellaEsercizio + '</td>' +
-          '<td><input class="t-descrizione" type="text" placeholder="descrizione dell\'esercizio" value="' + esc(v.descrizione || '') + '" style="width:100%;"></td>' +
-          '<td><input class="a-serie" type="number" min="1" value="' + (v.serie || '') + '"></td>' +
-          '<td><input class="a-recupero" type="text" placeholder="60s" value="' + esc(v.recupero || '') + '"></td>' +
-          '<td><button type="button" class="del" style="margin:0;" onclick="rimuoviVoceTecnica(\'' + containerId + '\', ' + i + ', ' + k + ')">✕</button></td>' +
+          '<td data-etichetta="Descrizione"><input class="t-descrizione" type="text" placeholder="descrizione dell\'esercizio" value="' + esc(v.descrizione || '') + '" style="width:100%;"></td>' +
+          '<td data-etichetta="Serie"><input class="a-serie" type="number" min="1" value="' + (v.serie || '') + '"></td>' +
+          '<td data-etichetta="Recupero"><input class="a-recupero" type="text" placeholder="60s" value="' + esc(v.recupero || '') + '"></td>' +
+          '<td class="cella-azioni"><button type="button" class="del" style="margin:0;" onclick="rimuoviVoceTecnica(\'' + containerId + '\', ' + i + ', ' + k + ')">✕</button></td>' +
         '</tr>';
       }).join('') : '<tr class="tecnica-riga"><td><button type="button" class="small" onclick="aggiungiVoceTecnica(\'' + containerId + '\', ' + i + ')" style="margin:0; background:#e7f0fa; color:#0d3b66; border:1px solid #cfd8e3;">＋ scegli il primo esercizio</button></td><td></td><td></td><td></td><td></td></tr>';
 
