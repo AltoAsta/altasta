@@ -454,7 +454,7 @@
   </div>
 
   <header>
-    <h1>🏅 ALTO & ASTA Manager — Gestione Allenamenti <span id="appVersione" style="font-size:11px; font-weight:700; background:#e7f0fa; color:#0d3b66; border:1px solid #cfd8e3; border-radius:10px; padding:2px 8px; vertical-align:middle;">v114</span></h1>
+    <h1>🏅 ALTO & ASTA Manager — Gestione Allenamenti <span id="appVersione" style="font-size:11px; font-weight:700; background:#e7f0fa; color:#0d3b66; border:1px solid #cfd8e3; border-radius:10px; padding:2px 8px; vertical-align:middle;">v116</span></h1>
     <div class="user-info">
       <span id="userInfoSpan">👤 <b id="coachNameDisplay"></b></span>
       <button id="btnTema" title="Cambia tema chiaro/scuro">🌙</button>
@@ -2146,7 +2146,7 @@ function loadData(){
   }catch(e){ console.warn(e); db = normalizzaDati(null); }
 }
 
-const VERSIONE = '114';
+const VERSIONE = '116';
 
 const TIPI_STANDARD = ['Riscaldamento', 'Mobilità', 'Andature', 'Velocità', 'Rincorsa', 'Tecnica di salto', 'Pliometria', 'Forza', 'Gara / Test', 'Recupero', 'Ostacoli', 'Reattività', 'Propriocezione', 'Tempo di Reazione'];
 
@@ -4052,14 +4052,35 @@ function commentiSessione(sessioneId){
     .sort((a, b) => String(a.quando).localeCompare(String(b.quando)));
 }
 
+/* l'atleta non può scrivere sul server: i messaggi già letti si ricordano
+   sul dispositivo, così il numero non ricompare dopo il riallineamento */
+function chiaveLettiLocali(){
+  return 'altasta_letti_' + (currentAthleteId || currentUserId || 'coach');
+}
+
+function lettiLocali(){
+  try{
+    const lista = JSON.parse(localStorage.getItem(chiaveLettiLocali()) || '[]');
+    return Array.isArray(lista) ? lista : [];
+  }catch(e){ return []; }
+}
+
+function salvaLettiLocali(lista){
+  try{ localStorage.setItem(chiaveLettiLocali(), JSON.stringify(lista.slice(-800))); }catch(e){}
+}
+
+function commentoLetto(c){
+  if(!c) return true;
+  if(isAthleteMode) return !!c.lettoAtleta || lettiLocali().indexOf(c.id) !== -1;
+  return !!c.lettoAllenatore;
+}
+
 function commentiNonLetti(){
-  const campo = isAthleteMode ? 'lettoAtleta' : 'lettoAllenatore';
-  return (db.commenti || []).filter(c => !c[campo]).length;
+  return (db.commenti || []).filter(c => !commentoLetto(c)).length;
 }
 
 function nonLettiSessione(sessioneId){
-  const campo = isAthleteMode ? 'lettoAtleta' : 'lettoAllenatore';
-  return (db.commenti || []).filter(c => c.sessioneId === sessioneId && !c[campo]).length;
+  return (db.commenti || []).filter(c => c.sessioneId === sessioneId && !commentoLetto(c)).length;
 }
 
 function aggiornaBadgeMessaggi(){
@@ -4070,13 +4091,36 @@ function aggiornaBadgeMessaggi(){
   badge.style.display = n > 0 ? 'block' : 'none';
 }
 
+function segnaTuttiCommentiLetti(){
+  const campo = isAthleteMode ? 'lettoAtleta' : 'lettoAllenatore';
+  const locali = lettiLocali();
+  let cambiati = 0;
+
+  (db.commenti || []).forEach(c => {
+    if(!c[campo]){ c[campo] = true; cambiati++; }
+    if(isAthleteMode && locali.indexOf(c.id) === -1) locali.push(c.id);
+  });
+
+  if(isAthleteMode) salvaLettiLocali(locali);
+  if(cambiati && !isAthleteMode) saveData();
+  aggiornaBadgeMessaggi();
+}
+
 function segnaCommentiLetti(sessioneId){
   const campo = isAthleteMode ? 'lettoAtleta' : 'lettoAllenatore';
-  let cambiati = 0;
+  const locali = lettiLocali();
+  let cambiati = 0, nuoviLocali = 0;
+
   (db.commenti || []).forEach(c => {
     if(c.sessioneId === sessioneId && !c[campo]){ c[campo] = true; cambiati++; }
+    if(isAthleteMode && c.sessioneId === sessioneId && locali.indexOf(c.id) === -1){
+      locali.push(c.id); nuoviLocali++;
+    }
   });
-  if(cambiati){ saveData(); aggiornaBadgeMessaggi(); }
+
+  if(nuoviLocali) salvaLettiLocali(locali);
+  if(cambiati && !isAthleteMode){ saveData(); }
+  aggiornaBadgeMessaggi();
 }
 
 function aggiungiCommento(sessioneId, testo){
@@ -4156,10 +4200,9 @@ async function apriMessaggi(){
   const box = document.getElementById('messaggiLista');
   if(!modal || !box) return;
 
-  const campo = isAthleteMode ? 'lettoAtleta' : 'lettoAllenatore';
   const perSessione = {};
   (db.commenti || []).forEach(c => {
-    if(c[campo]) return;
+    if(commentoLetto(c)) return;
     perSessione[c.sessioneId] = perSessione[c.sessioneId] || [];
     perSessione[c.sessioneId].push(c);
   });
@@ -4178,6 +4221,7 @@ async function apriMessaggi(){
     }).join('');
   }
   modal.style.display = 'flex';
+  segnaTuttiCommentiLetti();   // aperti i messaggi, il numero sparisce davvero
 }
 
 function chiudiMessaggi(){
