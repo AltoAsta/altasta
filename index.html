@@ -464,7 +464,7 @@
   </div>
 
   <header>
-    <h1>🏅 ALTO & ASTA Manager — Gestione Allenamenti <span id="appVersione" style="font-size:11px; font-weight:700; background:#e7f0fa; color:#0d3b66; border:1px solid #cfd8e3; border-radius:10px; padding:2px 8px; vertical-align:middle;">v117</span></h1>
+    <h1>🏅 ALTO & ASTA Manager — Gestione Allenamenti <span id="appVersione" style="font-size:11px; font-weight:700; background:#e7f0fa; color:#0d3b66; border:1px solid #cfd8e3; border-radius:10px; padding:2px 8px; vertical-align:middle;">v118</span></h1>
     <div class="user-info">
       <span id="userInfoSpan">👤 <b id="coachNameDisplay"></b></span>
       <button id="btnTema" title="Cambia tema chiaro/scuro">🌙</button>
@@ -1216,42 +1216,66 @@
 
     <section id="view-stats">
       <div class="card">
-        <h2>📈 Carico acuto / cronico (ACWR)</h2>
-        <p class="hint">Rapporto fra gli ultimi 7 giorni e la media settimanale delle ultime 4 settimane. Banda consigliata <b>0,8–1,3</b>: sotto si perde condizione, sopra 1,3 sale il rischio, sopra 1,5 conviene scaricare.</p>
-        <table>
-          <thead><tr><th>Indicatore</th><th>Ultimi 7 gg</th><th>Media settimanale (28 gg)</th><th>ACWR</th></tr></thead>
-          <tbody id="tblAcwr"></tbody>
-        </table>
-      </div>
-      <div class="card">
         <h2>Riepilogo atleta</h2>
         <div class="row" id="stAtletaContainer"><div><label>Atleta</label><select id="stAtleta"></select></div></div>
         <div class="grid" id="stBox" style="margin-top:14px"></div>
       </div>
+
       <div class="card">
-        <h2>Andamento PB</h2>
-        <div class="row"><div><label>Disciplina</label><select id="chartDisc"><option>Alto</option><option>Asta</option></select></div></div>
-        <div id="pbChart" style="margin-top:10px"></div>
+        <h2 style="display:flex; align-items:center; justify-content:space-between; gap:10px;">
+          <span>📈 Carico acuto / cronico (ACWR)</span>
+          <button class="small" id="btnLingAcwr" onclick="toggleLinguetta('acwr', this)" style="margin:0; background:#e7f0fa; color:#0d3b66; border:1px solid #cfd8e3;">▸ Apri</button>
+        </h2>
+        <div id="wrap_acwr" style="display:none;">
+          <p class="hint">Rapporto fra gli ultimi 7 giorni e la media settimanale delle ultime 4 settimane. Banda consigliata <b>0,8–1,3</b>: sotto si perde condizione, sopra 1,3 sale il rischio, sopra 1,5 conviene scaricare.</p>
+          <table>
+            <thead><tr><th>Indicatore</th><th>Ultimi 7 gg</th><th>Media settimanale (28 gg)</th><th>ACWR</th></tr></thead>
+            <tbody id="tblAcwr"></tbody>
+          </table>
+        </div>
       </div>
+
       <div class="card">
-        <h2>Carico settimanale (ultime 12 settimane)</h2>
-        <div id="loadChart" style="margin-top:10px"></div>
+        <h2 style="display:flex; align-items:center; justify-content:space-between; gap:10px;">
+          <span>🏆 Andamento PB</span>
+          <button class="small" id="btnLingPb" onclick="toggleLinguetta('pb', this)" style="margin:0; background:#e7f0fa; color:#0d3b66; border:1px solid #cfd8e3;">▸ Apri</button>
+        </h2>
+        <div id="wrap_pb" style="display:none;">
+          <div class="row"><div><label>Disciplina</label><select id="chartDisc"><option>Alto</option><option>Asta</option></select></div></div>
+          <div id="pbChart" style="margin-top:10px"></div>
+        </div>
       </div>
+
       <div class="card">
-        <h2>Tabella carico ultime 4 settimane</h2>
-        <table>
-          <thead>
-            <tr>
-              <th>Settimana (inizio)</th>
-              <th>Sedute</th>
-              <th style="white-space:nowrap;">
-                Carico totale
-                <button type="button" onclick="alert('CARICO SETTIMANALE\n\nÈ la somma del carico di tutte le sedute della settimana.\n\nSEMAFORO:\nVerde: minore di 1200\nGiallo: tra 1200 e 2000\nRosso: maggiore di 2000')" style="background:#0d3b66; color:#fff; border:none; border-radius:50%; width:20px; height:20px; font-weight:bold; cursor:pointer; display:inline-flex; align-items:center; justify-content:center; margin-left:6px; font-family:Arial,sans-serif; font-size:12px;">?</button>
-              </th>
-            </tr>
-          </thead>
-          <tbody id="tblCarico"></tbody>
-        </table>
+        <h2 style="display:flex; align-items:center; justify-content:space-between; gap:10px;">
+          <span>📊 Carico settimanale (ultime 12 settimane)</span>
+          <button class="small" id="btnLingCarico" onclick="toggleLinguetta('carico', this)" style="margin:0; background:#e7f0fa; color:#0d3b66; border:1px solid #cfd8e3;">▸ Apri</button>
+        </h2>
+        <div id="wrap_carico" style="display:none;">
+          <div id="loadChart" style="margin-top:10px"></div>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2 style="display:flex; align-items:center; justify-content:space-between; gap:10px;">
+          <span>🗓️ Tabella carico ultime 4 settimane</span>
+          <button class="small" id="btnLingTabella" onclick="toggleLinguetta('tabella', this)" style="margin:0; background:#e7f0fa; color:#0d3b66; border:1px solid #cfd8e3;">▸ Apri</button>
+        </h2>
+        <div id="wrap_tabella" style="display:none;">
+          <table>
+            <thead>
+              <tr>
+                <th>Settimana (inizio)</th>
+                <th>Sedute</th>
+                <th style="white-space:nowrap;">
+                  Carico totale
+                  <button type="button" onclick="alert('CARICO SETTIMANALE\n\nÈ la somma del carico di tutte le sedute della settimana.\n\nSEMAFORO:\nVerde: minore di 1200\nGiallo: tra 1200 e 2000\nRosso: maggiore di 2000')" style="background:#0d3b66; color:#fff; border:none; border-radius:50%; width:20px; height:20px; font-weight:bold; cursor:pointer; display:inline-flex; align-items:center; justify-content:center; margin-left:6px; font-family:Arial,sans-serif; font-size:12px;">?</button>
+                </th>
+              </tr>
+            </thead>
+            <tbody id="tblCarico"></tbody>
+          </table>
+        </div>
       </div>
     </section>
 
@@ -2156,7 +2180,7 @@ function loadData(){
   }catch(e){ console.warn(e); db = normalizzaDati(null); }
 }
 
-const VERSIONE = '117';
+const VERSIONE = '118';
 
 const TIPI_STANDARD = ['Riscaldamento', 'Mobilità', 'Andature', 'Velocità', 'Rincorsa', 'Tecnica di salto', 'Pliometria', 'Forza', 'Gara / Test', 'Recupero', 'Ostacoli', 'Reattività', 'Propriocezione', 'Tempo di Reazione'];
 
@@ -2544,6 +2568,15 @@ function dettagliBlocco(b){
 }
 /* elenco completo dei blocchi di una seduta, uno per riga */
 /* riga con il check-out dell'atleta, visibile all'allenatore */
+function toggleLinguetta(nome, btn){
+  const wrap = document.getElementById('wrap_' + nome);
+  if(!wrap) return;
+  const aperta = wrap.getAttribute('data-aperta') === '1';
+  wrap.setAttribute('data-aperta', aperta ? '0' : '1');
+  wrap.style.display = aperta ? 'none' : 'block';
+  if(btn) btn.textContent = aperta ? '▸ Apri' : '▾ Chiudi';
+}
+
 let checkinAperto = false;
 
 function toggleCheckinHome(){
