@@ -497,7 +497,7 @@
   </div>
 
   <header>
-    <h1>🏅 ALTO & ASTA Manager — Gestione Allenamenti <span id="appVersione" style="font-size:11px; font-weight:700; background:#e7f0fa; color:#0d3b66; border:1px solid #cfd8e3; border-radius:10px; padding:2px 8px; vertical-align:middle;">v157</span></h1>
+    <h1>🏅 ALTO & ASTA Manager — Gestione Allenamenti <span id="appVersione" style="font-size:11px; font-weight:700; background:#e7f0fa; color:#0d3b66; border:1px solid #cfd8e3; border-radius:10px; padding:2px 8px; vertical-align:middle;">v158</span></h1>
     <div class="user-info">
       <span id="userInfoSpan">👤 <b id="coachNameDisplay"></b></span>
       <button id="btnTema" title="Cambia tema chiaro/scuro">🌙</button>
@@ -2240,7 +2240,7 @@ function loadData(){
   }catch(e){ console.warn(e); db = normalizzaDati(null); }
 }
 
-const VERSIONE = '157';
+const VERSIONE = '158';
 
 const TIPI_STANDARD = ['Riscaldamento', 'Mobilità', 'Andature', 'Velocità', 'Rincorsa', 'Tecnica di salto', 'Pliometria', 'Forza', 'Gara / Test', 'Recupero', 'Ostacoli', 'Reattività', 'Propriocezione', 'Tempo di Reazione'];
 
@@ -2351,6 +2351,10 @@ function opzioniTecnica(specialita, selezionato){
   voci.forEach(function(nome){
     html += '<option value="' + esc(nome) + '"' + (nome === selezionato ? ' selected' : '') + '>' + esc(nome) + '</option>';
   });
+  // un nome fuori catalogo (es. testo importato) non deve sparire dalla tendina
+  if(selezionato && voci.indexOf(selezionato) === -1){
+    html += '<option value="' + esc(selezionato) + '" selected>' + esc(selezionato) + '</option>';
+  }
   return html;
 }
 
@@ -2394,6 +2398,11 @@ function opzioniForza(selezionato){
     });
     html += '</optgroup>';
   });
+  if(selezionato && !FORZA_GRUPPI.some((g, i) => g.voci.some(v => ((i + 1) + '|' + v.nome) === selezionato))){
+    const parti = String(selezionato).split('|');
+    const nomeFuori = parti.slice(1).join('|') || String(selezionato);
+    html += '<option value="' + esc(selezionato) + '" selected>' + esc(nomeFuori) + '</option>';
+  }
   return html;
 }
 
@@ -2547,8 +2556,71 @@ window.aggiornaVelocitaBlocco = function(el){
   blocco.textContent = velocitaTesto(distanza, tempo);
 };
 
+/* nomi presenti nei cataloghi: servono a capire se un blocco ha perso gli esercizi */
+function nomiCatalogo(tipo){
+  const t = String(tipo || '');
+  if(/tecnica di salto/i.test(t)){
+    return eserciziTecnica('Asta').concat(eserciziTecnica('Alto'));
+  }
+  if(/forza/i.test(t)){
+    const out = [];
+    FORZA_GRUPPI.forEach(g => g.voci.forEach(v => out.push(v.nome)));
+    return out;
+  }
+  if(/plio/i.test(t)){
+    const out = [];
+    PLIOMETRIA_GRUPPI.forEach(g => g.voci.forEach(v => out.push(v.nome)));
+    return out;
+  }
+  if(String(t) === 'Andature'){
+    const out = [];
+    ANDATURE_GRUPPI.forEach(g => g.voci.forEach(v => out.push(v.nome)));
+    return out;
+  }
+  return [];
+}
+
+/* se un blocco ha perso l'elenco ma ne resta il testo nel Focus, lo si ricostruisce */
+function recuperaVociDaFocus(b){
+  const elenco = nomiCatalogo(b.tipo);
+  if(!elenco.length) return false;
+
+  const testo = String(b.focus || '').trim();
+  if(!testo) return false;
+
+  const voci = b.voci;
+  const valide = Array.isArray(voci) && voci.length && voci.some(v => elenco.indexOf(String(v.nome || '').trim()) !== -1);
+  if(valide) return false;
+
+  const pezzi = testo.split('+').map(x => x.trim()).filter(Boolean);
+  const nuove = [];
+  pezzi.forEach(pezzo => {
+    const parti = pezzo.split('·').map(x => x.trim()).filter(Boolean);
+    if(!parti.length) return;
+    const nome = parti[0];
+    if(elenco.indexOf(nome) === -1 && nuove.length === 0 && pezzi.length > 1) return;
+    const voce = { nome: nome };
+    parti.slice(1).forEach(x => {
+      const serie = x.match(/^(\d+)\s*serie$/i);
+      const rec = x.match(/^rec\.?\s*(.+)$/i);
+      if(serie) voce.serie = +serie[1];
+      else if(rec) voce.recupero = rec[1].trim();
+      else if(!voce.ripetuta) voce.ripetuta = x;
+    });
+    if(/tecnica di salto/i.test(b.tipo) && voce.ripetuta){ voce.descrizione = voce.ripetuta; delete voce.ripetuta; }
+    if(elenco.indexOf(nome) !== -1) nuove.push(voce);
+  });
+
+  if(!nuove.length) return false;
+  b.voci = nuove;
+  if(!+b.serie && nuove[0].serie) b.serie = nuove[0].serie;
+  if(!b.recupero && nuove[0].recupero) b.recupero = nuove[0].recupero;
+  return true;
+}
+
 function normalizzaBlocco(b){
   if(!b) return b;
+  recuperaVociDaFocus(b);
   if(/tecnica di salto/i.test(b.tipo) && !Array.isArray(b.voci)){
     b.specialita = b.specialita || 'Asta';
     b.voci = (b.focus || b.ripetuta || b.serie) ? [{
