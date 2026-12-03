@@ -497,7 +497,7 @@
   </div>
 
   <header>
-    <h1>🏅 ALTO & ASTA Manager — Gestione Allenamenti <span id="appVersione" style="font-size:11px; font-weight:700; background:#e7f0fa; color:#0d3b66; border:1px solid #cfd8e3; border-radius:10px; padding:2px 8px; vertical-align:middle;">v156</span></h1>
+    <h1>🏅 ALTO & ASTA Manager — Gestione Allenamenti <span id="appVersione" style="font-size:11px; font-weight:700; background:#e7f0fa; color:#0d3b66; border:1px solid #cfd8e3; border-radius:10px; padding:2px 8px; vertical-align:middle;">v157</span></h1>
     <div class="user-info">
       <span id="userInfoSpan">👤 <b id="coachNameDisplay"></b></span>
       <button id="btnTema" title="Cambia tema chiaro/scuro">🌙</button>
@@ -2240,7 +2240,7 @@ function loadData(){
   }catch(e){ console.warn(e); db = normalizzaDati(null); }
 }
 
-const VERSIONE = '156';
+const VERSIONE = '157';
 
 const TIPI_STANDARD = ['Riscaldamento', 'Mobilità', 'Andature', 'Velocità', 'Rincorsa', 'Tecnica di salto', 'Pliometria', 'Forza', 'Gara / Test', 'Recupero', 'Ostacoli', 'Reattività', 'Propriocezione', 'Tempo di Reazione'];
 
@@ -2549,22 +2549,6 @@ window.aggiornaVelocitaBlocco = function(el){
 
 function normalizzaBlocco(b){
   if(!b) return b;
-  // blocchi scritti come elenco di esercizi: si riportano nel campo Focus
-  if(Array.isArray(b.voci) && b.voci.length){
-    const testi = b.voci.map(function(v){
-      const parti = [v.nome || ''];
-      if(+v.serie) parti.push(+v.serie + ' serie');
-      if(v.ripetuta) parti.push(v.ripetuta);
-      if(v.recupero) parti.push('rec ' + v.recupero);
-      return parti.filter(Boolean).join(' · ');
-    }).filter(Boolean);
-    if(testi.length) b.focus = testi.join(' + ');
-    if(!b.ripetuta && b.voci[0] && b.voci[0].ripetuta) b.ripetuta = b.voci[0].ripetuta;
-    if(!+b.serie && b.voci[0] && +b.voci[0].serie) b.serie = +b.voci[0].serie;
-    if(!b.recupero && b.voci[0] && b.voci[0].recupero) b.recupero = b.voci[0].recupero;
-    delete b.voci;
-  }
-
   if(/tecnica di salto/i.test(b.tipo) && !Array.isArray(b.voci)){
     b.specialita = b.specialita || 'Asta';
     b.voci = (b.focus || b.ripetuta || b.serie) ? [{
