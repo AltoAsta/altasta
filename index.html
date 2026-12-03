@@ -385,6 +385,33 @@
     body[data-tema="scuro"] .andature-table tr{background:#16222f; border-color:#22303f;}
   }
 
+  /* allenamento espanso nella vista atleta */
+  .blocchi-espansi{display:flex; flex-direction:column; gap:7px; margin-top:4px;}
+  .blocco-esp{border:1px solid var(--bordo); border-radius:9px; padding:7px 9px; background:#fbfcfd;}
+  .esp-testa{font-size:11px; font-weight:700; text-transform:uppercase; letter-spacing:.03em; color:#0d3b66; margin-bottom:3px;}
+  .esp-elenco{margin:0; padding-left:15px; font-size:12.5px; line-height:1.55;}
+  .esp-elenco li{margin:1px 0;}
+  .esp-nota{font-size:11px; color:#7b8794; line-height:1.35; margin-top:2px;}
+  body[data-tema="scuro"] .blocco-esp{background:#16222f; border-color:#22303f;}
+  body[data-tema="scuro"] .esp-testa{color:#9fc3e8;}
+
+  /* allenamenti assegnati: schede impilate (nome in alto, azioni in fondo) */
+  table.tab-schede thead{display:none;}
+  table.tab-schede, table.tab-schede tbody{display:block; width:100%; border:0;}
+  table.tab-schede tr{display:block; border:0; padding:0; margin:0 0 10px;}
+  table.tab-schede td{display:block; border:0; padding:0; width:auto;}
+  .scheda-assegnata{border:1px solid var(--bordo); border-radius:11px; padding:10px 12px; background:var(--superficie);}
+  .scheda-testa{display:flex; align-items:baseline; justify-content:space-between; gap:10px; font-size:14px;}
+  .scheda-testa b{color:#0d3b66;}
+  .scheda-testa span{font-size:12px; color:#7b8794;}
+  .scheda-titolo{font-size:12px; font-weight:700; color:#52606d; margin:2px 0 6px;}
+  .scheda-blocchi{margin-bottom:8px;}
+  .scheda-piede{display:flex; align-items:center; gap:14px; flex-wrap:wrap; border-top:1px solid var(--bordo-2); padding-top:8px; font-size:12px; color:#52606d;}
+  .scheda-piede b{color:#0d3b66;}
+  .scheda-azioni{margin-left:auto; display:flex; gap:6px; flex-wrap:wrap;}
+  .scheda-azioni button{margin:0;}
+  body[data-tema="scuro"] .scheda-assegnata{background:#16222f; border-color:#22303f;}
+
 </style>
 </head>
 <body>
@@ -497,7 +524,7 @@
   </div>
 
   <header>
-    <h1>🏅 ALTO & ASTA Manager — Gestione Allenamenti <span id="appVersione" style="font-size:11px; font-weight:700; background:#e7f0fa; color:#0d3b66; border:1px solid #cfd8e3; border-radius:10px; padding:2px 8px; vertical-align:middle;">v158</span></h1>
+    <h1>🏅 ALTO & ASTA Manager — Gestione Allenamenti <span id="appVersione" style="font-size:11px; font-weight:700; background:#e7f0fa; color:#0d3b66; border:1px solid #cfd8e3; border-radius:10px; padding:2px 8px; vertical-align:middle;">v161</span></h1>
     <div class="user-info">
       <span id="userInfoSpan">👤 <b id="coachNameDisplay"></b></span>
       <button id="btnTema" title="Cambia tema chiaro/scuro">🌙</button>
@@ -933,7 +960,7 @@
           </div>
         </div>
 
-        <table>
+        <table class="tab-schede">
           <thead>
             <tr>
               <th>Data</th><th>Atleta</th><th>Modello / Blocchi</th><th>Durata</th>
@@ -2240,7 +2267,7 @@ function loadData(){
   }catch(e){ console.warn(e); db = normalizzaDati(null); }
 }
 
-const VERSIONE = '158';
+const VERSIONE = '161';
 
 const TIPI_STANDARD = ['Riscaldamento', 'Mobilità', 'Andature', 'Velocità', 'Rincorsa', 'Tecnica di salto', 'Pliometria', 'Forza', 'Gara / Test', 'Recupero', 'Ostacoli', 'Reattività', 'Propriocezione', 'Tempo di Reazione'];
 
@@ -2947,10 +2974,53 @@ function vociConFigure(b){
       if(v.recupero) extra.push('rec ' + v.recupero);
     }
     const bottone = haFiguraEsercizio(nome)
-      ? ' <button type="button" class="small" style="margin:0; padding:1px 5px; font-size:11px; background:#e7f0fa; color:#0d3b66; border:1px solid #cfd8e3; vertical-align:middle;" title="Vedi la figura" onclick="apriFiguraEsercizio(\'' + String(nome).replace(/'/g, "\\'") + '\', \'' + (((FORZA_GRUPPI[(+v.gruppo || 1) - 1] || {}).gruppo) || '') + '\')">👁</button>'
+      ? '<button type="button" class="small" style="margin:0 0 0 3px; padding:0 4px; font-size:11px; line-height:1.5; background:#e7f0fa; color:#0d3b66; border:1px solid #cfd8e3; vertical-align:middle;" title="Vedi la figura" onclick="apriFiguraEsercizio(\'' + String(nome).replace(/'/g, "\\'") + '\', \'' + (((FORZA_GRUPPI[(+v.gruppo || 1) - 1] || {}).gruppo) || '') + '\')">👁</button>'
       : '';
-    return esc(nome) + bottone + (extra.length ? ' <span style="color:#7b8794;">(' + esc(extra.join(' · ')) + ')</span>' : '');
+    return '<span style="white-space:nowrap; display:inline-block; max-width:100%;">' + esc(nome) + bottone + '</span>' +
+      (extra.length ? ' <span style="color:#7b8794;">(' + esc(extra.join(' · ')) + ')</span>' : '');
   }).join(' + ');
+}
+
+/* allenamento espanso: ogni blocco con tutti i suoi esercizi (vista atleta) */
+function blocchiEspansiHtml(s){
+  const blocchi = (s && Array.isArray(s.blocchi)) ? s.blocchi : [];
+  if(!blocchi.length) return '<span style="color:#9aa7b4;">—</span>';
+
+  return '<div class="blocchi-espansi">' + blocchi.map(b => {
+    const testa = [esc(b.tipo || '—')];
+    if(+b.durata) testa.push(inputDurata(b.durata));
+    if(+b.rpe) testa.push('RPE ' + (+b.rpe));
+    if(+b.salti) testa.push((+b.salti) + ' salti');
+    if(+b.contatti) testa.push((+b.contatti) + ' contatti');
+
+    const voci = Array.isArray(b.voci) ? b.voci : [];
+    let corpo;
+    if(voci.length){
+      corpo = '<ul class="esp-elenco">' + voci.map(v => {
+        const nome = v.nome || '—';
+        const particolari = [];
+        if(v.descrizione) particolari.push(v.descrizione);
+        if(+v.serie > 0) particolari.push(+v.serie + ' serie');
+        if(v.ripetuta) particolari.push(v.ripetuta);
+        if(v.recupero) particolari.push('rec ' + v.recupero);
+        const bottone = haFiguraEsercizio(nome)
+          ? ' <button type="button" class="small" style="margin:0 0 0 4px; padding:0 5px; font-size:11px; line-height:1.6; background:#e7f0fa; color:#0d3b66; border:1px solid #cfd8e3; vertical-align:middle;" title="Vedi la figura" onclick="apriFiguraEsercizio(\'' + String(nome).replace(/'/g, "\\'") + '\', \'' + (((FORZA_GRUPPI[(+v.gruppo || 1) - 1] || {}).gruppo) || '') + '\')">👁</button>'
+          : '';
+        return '<li><b>' + esc(nome) + '</b>' + bottone +
+          (particolari.length ? ' — ' + esc(particolari.join(' · ')) : '') + '</li>';
+      }).join('') + '</ul>';
+    } else {
+      const t = dettagliBlocco(b);
+      corpo = '<div class="esp-nota">' + esc(t || '—') + '</div>';
+    }
+
+    const nota = b.focus && voci.length ? '<div class="esp-nota">' + esc(b.focus) + '</div>' : '';
+    const rec = b.recupero || b.recuperoFine
+      ? '<div class="esp-nota">recupero ' + esc([b.recupero, b.recuperoFine].filter(Boolean).join(' · ')) + '</div>'
+      : '';
+
+    return '<div class="blocco-esp"><div class="esp-testa">' + testa.join(' · ') + '</div>' + corpo + nota + rec + '</div>';
+  }).join('') + '</div>';
 }
 
 /* tutti i blocchi di una seduta, pronti per la vista atleta */
@@ -4730,7 +4800,7 @@ function renderAssigned(){
   const t=document.getElementById('tblAssigned');t.innerHTML='';
   const assigned=db.sessions.filter(s=>s.stato==='pianificata').sort((a,b)=>a.data.localeCompare(b.data) || nomeAtleta(a.atletaId).localeCompare(nomeAtleta(b.atletaId))).filter(s=>!filtro||s.atletaId===filtro);
   assigned.forEach(s=>{
-    const tipi = s.blocchi.map(testoBlocco).join(' + ');
+    const tipi = isAthleteMode ? blocchiEspansiHtml(s) : testoBlocchiConFigure(s);
     const durataTot = durataDiSessione(s); const caricoTot = caricoDiSessione(s);
     const azioni = isAthleteMode
       ? '<button class="small" onclick="apriDettaglioSessione(\'' + s.id + '\')" style="margin:0; background:#e7f0fa; color:#0d3b66; border:1px solid #cfd8e3;">Dettagli</button> ' +
@@ -4739,8 +4809,19 @@ function renderAssigned(){
       : (s.completamento
           ? '<span class="pill" style="background:#e6f4ea; color:#1e6b34; font-weight:700;">completata</span> ' + pulsanteCommenti(s.id)
           : pulsanteCommenti(s.id) + `<button class="ok small" data-apri="${s.id}" data-mode="completa">Completa</button><button class="small" data-apri="${s.id}" data-mode="modifica">Modifica</button><button class="del" data-del-plan="${s.id}">✕</button>`);
+    // scheda impilata: nome atleta in alto, blocchi sotto, durata/carico/azioni in fondo
+    const scheda = '<div class="scheda-assegnata">' +
+      '<div class="scheda-testa"><b>' + esc(nomeAtleta(s.atletaId)) + '</b><span>' + esc(s.data) + '</span></div>' +
+      '<div class="scheda-titolo">' + esc(s.planName || 'Personalizzato') + '</div>' +
+      '<div class="scheda-blocchi">' + tipi + '</div>' +
+      '<div class="scheda-piede">' +
+        '<span>Durata <b>' + esc(testoDurata(durataTot)) + '</b></span>' +
+        '<span>Carico <b>' + Math.round(caricoTot) + '</b>' + (caricoStimato(s) ? ' <span style="font-size:10px; color:#9aa7b4;">stimato</span>' : '') + '</span>' +
+        '<span class="scheda-azioni">' + azioni + '</span>' +
+      '</div>' +
+    '</div>';
     const tr=document.createElement('tr');
-    tr.innerHTML=`<td>${esc(s.data)}</td><td>${esc(nomeAtleta(s.atletaId))}</td><td><b>${esc(s.planName||'Personalizzato')}</b><br><span style="font-size:11px; color:#7b8794;">${esc(tipi)}</span></td><td>${testoDurata(durataTot)}</td><td>${getSemaforo(caricoTot, 'session')} ${Math.round(caricoTot)}${caricoStimato(s) ? ' <span style="font-size:10px; color:#9aa7b4;">stimato</span>' : ''}</td><td style="white-space:nowrap;">${azioni}</td>`;
+    tr.innerHTML = '<td colspan="6">' + scheda + '</td>';
     t.appendChild(tr);
   });
   if(!assigned.length){ const tr=document.createElement('tr'); tr.innerHTML=`<td colspan="6" style="color:#7b8794;text-align:center">${isAthleteMode ? 'Nessun allenamento da svolgere' : 'Nessun allenamento assegnato'}</td>`; t.appendChild(tr); }
@@ -6066,9 +6147,9 @@ function renderHomeScheda() {
   tPlan.innerHTML = '';
   if(!plan.length) tPlan.innerHTML = '<tr><td colspan="3" style="text-align:center; color:#7b8794;">Nessun allenamento in programma</td></tr>';
   plan.forEach(s => {
-    const tipi = testoBlocchiConFigure(s);
+    const tipi = s.blocchi.map(testoBlocco).join(' + ');
     const tr = document.createElement('tr');
-    tr.innerHTML = `<td style="white-space:nowrap; vertical-align:top;">${esc(s.data)}</td><td style="vertical-align:top;"><b>${esc(s.planName||'Personalizzato')}</b><br><span style="font-size:11px; color:#7b8794;">${esc(testoDurata(durataDiSessione(s)))} · carico ${Math.round(caricoDiSessione(s))}</span></td><td style="white-space:normal; line-height:1.45; word-break:break-word; min-width:200px; vertical-align:top;">${tipi}</td>`;
+    tr.innerHTML = `<td style="white-space:nowrap; vertical-align:top;">${esc(s.data)}</td><td style="vertical-align:top;"><b>${esc(s.planName||'Personalizzato')}</b><br><span style="font-size:11px; color:#7b8794;">${esc(testoDurata(durataDiSessione(s)))} · carico ${Math.round(caricoDiSessione(s))}</span></td><td style="white-space:normal; line-height:1.45; word-break:break-word; min-width:200px; vertical-align:top;">${esc(tipi)}</td>`;
     tPlan.appendChild(tr);
   });
   etichetteTabella('homeTblPlan');
@@ -6078,12 +6159,12 @@ function renderHomeScheda() {
   tDone.innerHTML = '';
   if(!done.length) tDone.innerHTML = '<tr><td colspan="3" style="text-align:center; color:#7b8794;">Nessuna seduta svolta</td></tr>';
   done.forEach(s => {
-    const tipi = testoBlocchiConFigure(s);
+    const tipi = s.blocchi.map(testoBlocco).join(' + ');
     const tr = document.createElement('tr');
     const azioneCheckout = isAthleteMode
       ? ' <button class="small" onclick="apriValutazioneRpe(\'' + s.id + '\')" title="Check-out" style="margin:0; padding:3px 7px; font-size:12px; background:#e7f0fa; color:#0d3b66; border:1px solid #cfd8e3;">✎</button>'
       : '';
-    tr.innerHTML = `<td>${esc(s.data)}</td><td>${tipi}</td><td>${esc(s.note||'—')}${azioneCheckout}</td>`;
+    tr.innerHTML = `<td>${esc(s.data)}</td><td>${esc(tipi)}</td><td>${esc(s.note||'—')}${azioneCheckout}</td>`;
     tDone.appendChild(tr);
   });
   aggiornaConteggioSvolte(done.length);
