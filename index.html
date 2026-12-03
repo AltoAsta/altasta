@@ -464,7 +464,7 @@
   </div>
 
   <header>
-    <h1>🏅 ALTO & ASTA Manager — Gestione Allenamenti <span id="appVersione" style="font-size:11px; font-weight:700; background:#e7f0fa; color:#0d3b66; border:1px solid #cfd8e3; border-radius:10px; padding:2px 8px; vertical-align:middle;">v122</span></h1>
+    <h1>🏅 ALTO & ASTA Manager — Gestione Allenamenti <span id="appVersione" style="font-size:11px; font-weight:700; background:#e7f0fa; color:#0d3b66; border:1px solid #cfd8e3; border-radius:10px; padding:2px 8px; vertical-align:middle;">v123</span></h1>
     <div class="user-info">
       <span id="userInfoSpan">👤 <b id="coachNameDisplay"></b></span>
       <button id="btnTema" title="Cambia tema chiaro/scuro">🌙</button>
@@ -1340,6 +1340,22 @@
         <p class="hint" id="nomeCoachStato"></p>
       </div>
 
+      <div class="card" id="cardAccesso">
+        <h2>🔑 Accesso e password</h2>
+        <p class="hint">Email e password dell'account con cui entri nell'app. Restano su Supabase, non sul telefono.</p>
+        <div class="grid">
+          <div><label>Email dell'account</label><input id="accesoEmail" placeholder="nome@esempio.it" autocomplete="email"></div>
+          <div><label>Nuova password</label><input id="accesoPass" type="password" placeholder="almeno 6 caratteri" autocomplete="new-password"></div>
+          <div><label>Ripeti la nuova password</label><input id="accesoPass2" type="password" autocomplete="new-password"></div>
+        </div>
+        <div style="display:flex; gap:8px; flex-wrap:wrap; margin-top:10px;">
+          <button class="primary" id="btnCambiaPassword" style="margin:0;">Cambia password</button>
+          <button class="small" id="btnCambiaEmail" style="background:#e7f0fa; color:#0d3b66; border:1px solid #cfd8e3;">Cambia email</button>
+        </div>
+        <p class="hint" id="accesoStato" style="margin-top:8px;"></p>
+        <p class="hint" style="margin-top:4px;">Cambiando l'email arriva un messaggio di conferma all'indirizzo nuovo: finché non lo apri, resta valida quella vecchia.</p>
+      </div>
+
       <div class="card">
         <h2>🗂️ Registro attività</h2>
         <p class="hint">Le ultime modifiche fatte sull'archivio, con autore e data: serve per capire chi ha cambiato cosa.</p>
@@ -2180,7 +2196,7 @@ function loadData(){
   }catch(e){ console.warn(e); db = normalizzaDati(null); }
 }
 
-const VERSIONE = '122';
+const VERSIONE = '123';
 
 const TIPI_STANDARD = ['Riscaldamento', 'Mobilità', 'Andature', 'Velocità', 'Rincorsa', 'Tecnica di salto', 'Pliometria', 'Forza', 'Gara / Test', 'Recupero', 'Ostacoli', 'Reattività', 'Propriocezione', 'Tempo di Reazione'];
 
@@ -5549,6 +5565,7 @@ function renderAll(){
   eseguiSicuro('stato sistema', () => renderStatoSistema());
   eseguiSicuro('istantanee', () => renderSnapshot());
   eseguiSicuro('vista atleta', () => applicaVistaAtleta());
+  eseguiSicuro('accesso', () => aggiornaCardAccesso());
 }
 
 function etichetteTabellePrincipaliSicure(){
@@ -8656,6 +8673,42 @@ document.getElementById('btnMiniSchedaCompleta').onclick = () => {
   if(area) area.scrollIntoView({behavior:'smooth', block:'start'});
 };
 
+document.getElementById('btnCambiaPassword').onclick = async () => {
+  const stato = document.getElementById('accesoStato');
+  const p1 = document.getElementById('accesoPass').value.trim();
+  const p2 = document.getElementById('accesoPass2').value.trim();
+
+  if(!p1 || p1.length < 6){ stato.textContent = 'La password deve avere almeno 6 caratteri.'; return; }
+  if(p1 !== p2){ stato.textContent = 'Le due password non coincidono.'; return; }
+
+  stato.textContent = 'Cambio in corso…';
+  try{
+    await cambiaPasswordCloud(p1);
+    document.getElementById('accesoPass').value = '';
+    document.getElementById('accesoPass2').value = '';
+    stato.textContent = 'Password cambiata. Da ora entra con quella nuova.';
+  }catch(e){
+    stato.textContent = 'Non riuscito: ' + messaggioCloud(e.message);
+  }
+};
+
+document.getElementById('btnCambiaEmail').onclick = async () => {
+  const stato = document.getElementById('accesoStato');
+  const email = document.getElementById('accesoEmail').value.trim();
+
+  if(!email || email.indexOf('@') === -1){ stato.textContent = 'Scrivi un indirizzo email valido.'; return; }
+  const conferma = confirm('Cambiare l\'email dell\'account in ' + email + '?\n\nRiceverai un messaggio di conferma all\'indirizzo nuovo.');
+  if(!conferma) return;
+
+  stato.textContent = 'Invio…';
+  try{
+    await cambiaEmailCloud(email);
+    stato.textContent = 'Richiesta inviata: conferma dall\'email nuova per completare il cambio.';
+  }catch(e){
+    stato.textContent = 'Non riuscito: ' + messaggioCloud(e.message);
+  }
+};
+
 document.getElementById('btnSalvaNomeCoach').onclick = async () => {
   const inp = document.getElementById('nomeCoachInput');
   const stato = document.getElementById('nomeCoachStato');
@@ -9436,6 +9489,34 @@ async function cloudRpeAtleta(sessioneId, rpe){
     p_sessione: sessioneId,
     p_rpe: rpe
   }, { noAuth: true });
+}
+
+async function cambiaPasswordCloud(nuova){
+  if(!Cloud.token && !(await cloudVerifica())) throw new Error('sessione scaduta: rientra con email e password');
+  const r = await cloudRichiesta('PUT', '/auth/v1/user', { password: nuova });
+  return r;
+}
+
+async function cambiaEmailCloud(email){
+  if(!Cloud.token && !(await cloudVerifica())) throw new Error('sessione scaduta: rientra con email e password');
+  const r = await cloudRichiesta('PUT', '/auth/v1/user', { email: email });
+  return r;
+}
+
+function emailAccountCorrente(){
+  try{
+    const s = JSON.parse(localStorage.getItem(SESSION_KEY) || 'null');
+    if(s && s.nome && String(s.nome).indexOf('@') !== -1) return s.nome;
+  }catch(e){}
+  return '';
+}
+
+function aggiornaCardAccesso(){
+  const campo = document.getElementById('accesoEmail');
+  if(!campo) return;
+  if(!campo.value) campo.value = emailAccountCorrente();
+  const card = document.getElementById('cardAccesso');
+  if(card) card.style.display = (cloudAttivo() && !cloudAtleta) ? 'block' : 'none';
 }
 
 function renderDashboard(){
