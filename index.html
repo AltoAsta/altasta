@@ -454,7 +454,7 @@
   </div>
 
   <header>
-    <h1>🏅 ALTO & ASTA Manager — Gestione Allenamenti <span id="appVersione" style="font-size:11px; font-weight:700; background:#e7f0fa; color:#0d3b66; border:1px solid #cfd8e3; border-radius:10px; padding:2px 8px; vertical-align:middle;">v112</span></h1>
+    <h1>🏅 ALTO & ASTA Manager — Gestione Allenamenti <span id="appVersione" style="font-size:11px; font-weight:700; background:#e7f0fa; color:#0d3b66; border:1px solid #cfd8e3; border-radius:10px; padding:2px 8px; vertical-align:middle;">v114</span></h1>
     <div class="user-info">
       <span id="userInfoSpan">👤 <b id="coachNameDisplay"></b></span>
       <button id="btnTema" title="Cambia tema chiaro/scuro">🌙</button>
@@ -705,12 +705,17 @@
         </div>
 
         <div class="card">
-          <h3>🙋 Check-in dell'atleta</h3>
-          <table>
-            <thead><tr><th>Data</th><th>Sonno</th><th>Dolore</th><th>Stress</th><th>Umore</th><th>RPE</th><th>Wellness</th></tr></thead>
-            <tbody id="homeTblCheckin"></tbody>
-          </table>
-          <p class="hint" id="homeCheckinRiepilogo"></p>
+          <h3 style="display:flex; align-items:center; justify-content:space-between; gap:10px;">
+            <span>🙋 Check-in dell'atleta <span id="homeCheckinConteggio" style="font-weight:400; font-size:12px; color:#7b8794;"></span></span>
+            <button class="small" id="btnToggleCheckin" onclick="toggleCheckinHome()" style="margin:0; background:#e7f0fa; color:#0d3b66; border:1px solid #cfd8e3;">▸ Mostra</button>
+          </h3>
+          <p class="hint" id="homeCheckinRiepilogo" style="margin-top:6px;"></p>
+          <div id="wrapCheckin" style="display:none; margin-top:8px;">
+            <table>
+              <thead><tr><th>Data</th><th>Sonno</th><th>Dolore</th><th>Stress</th><th>Umore</th><th>RPE</th><th>Wellness</th></tr></thead>
+              <tbody id="homeTblCheckin"></tbody>
+            </table>
+          </div>
         </div>
       </div>
 
@@ -2141,7 +2146,7 @@ function loadData(){
   }catch(e){ console.warn(e); db = normalizzaDati(null); }
 }
 
-const VERSIONE = '112';
+const VERSIONE = '114';
 
 const TIPI_STANDARD = ['Riscaldamento', 'Mobilità', 'Andature', 'Velocità', 'Rincorsa', 'Tecnica di salto', 'Pliometria', 'Forza', 'Gara / Test', 'Recupero', 'Ostacoli', 'Reattività', 'Propriocezione', 'Tempo di Reazione'];
 
@@ -2529,6 +2534,21 @@ function dettagliBlocco(b){
 }
 /* elenco completo dei blocchi di una seduta, uno per riga */
 /* riga con il check-out dell'atleta, visibile all'allenatore */
+let checkinAperto = false;
+
+function toggleCheckinHome(){
+  checkinAperto = !checkinAperto;
+  const wrap = document.getElementById('wrapCheckin');
+  const btn = document.getElementById('btnToggleCheckin');
+  if(wrap) wrap.style.display = checkinAperto ? 'block' : 'none';
+  if(btn) btn.textContent = checkinAperto ? '▾ Nascondi' : '▸ Mostra';
+}
+
+function aggiornaConteggioCheckin(numero){
+  const box = document.getElementById('homeCheckinConteggio');
+  if(box) box.textContent = numero ? '(' + numero + ')' : '';
+}
+
 let seduteSvolteAperte = false;
 
 function toggleSeduteSvolte(){
@@ -9479,8 +9499,10 @@ function renderCheckinAllenatore(id){
   if(!ultimi.length){
     tb.innerHTML = '<tr><td colspan="7" style="text-align:center; color:#7b8794;">Nessun check-in</td></tr>';
     if(riep) riep.textContent = '';
+    aggiornaConteggioCheckin(0);
     return;
   }
+  aggiornaConteggioCheckin(tutti.length);
 
   tb.innerHTML = ultimi.map(c => {
     const w = punteggioWellness(c);
