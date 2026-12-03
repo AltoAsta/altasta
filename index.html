@@ -464,7 +464,7 @@
   </div>
 
   <header>
-    <h1>🏅 ALTO & ASTA Manager — Gestione Allenamenti <span id="appVersione" style="font-size:11px; font-weight:700; background:#e7f0fa; color:#0d3b66; border:1px solid #cfd8e3; border-radius:10px; padding:2px 8px; vertical-align:middle;">v123</span></h1>
+    <h1>🏅 ALTO & ASTA Manager — Gestione Allenamenti <span id="appVersione" style="font-size:11px; font-weight:700; background:#e7f0fa; color:#0d3b66; border:1px solid #cfd8e3; border-radius:10px; padding:2px 8px; vertical-align:middle;">v125</span></h1>
     <div class="user-info">
       <span id="userInfoSpan">👤 <b id="coachNameDisplay"></b></span>
       <button id="btnTema" title="Cambia tema chiaro/scuro">🌙</button>
@@ -2196,7 +2196,7 @@ function loadData(){
   }catch(e){ console.warn(e); db = normalizzaDati(null); }
 }
 
-const VERSIONE = '123';
+const VERSIONE = '125';
 
 const TIPI_STANDARD = ['Riscaldamento', 'Mobilità', 'Andature', 'Velocità', 'Rincorsa', 'Tecnica di salto', 'Pliometria', 'Forza', 'Gara / Test', 'Recupero', 'Ostacoli', 'Reattività', 'Propriocezione', 'Tempo di Reazione'];
 
@@ -2283,6 +2283,32 @@ const PLIOMETRIA_GRUPPI = [
     { nome: 'Salti reattivi con ostacoli', obiettivo: 'Reattività', note: '3 × 5 · pochi contatti, massima qualità' }
   ]}
 ];
+
+/* esercizi di tecnica di salto, divisi per specialità */
+const TECNICA_ESERCIZI = {
+  'Asta': [
+    'Esercizi di presentazione',
+    'Imbucata su sabbia',
+    'Imbucata su buca mobile',
+    'Stacchi da fermo',
+    'Salti in pedana'
+  ],
+  'Alto': []
+};
+
+function eserciziTecnica(specialita){
+  return TECNICA_ESERCIZI[specialita] || [];
+}
+
+function opzioniTecnica(specialita, selezionato){
+  const voci = eserciziTecnica(specialita);
+  if(!voci.length) return '';
+  let html = '<option value="">— scegli —</option>';
+  voci.forEach(function(nome){
+    html += '<option value="' + esc(nome) + '"' + (nome === selezionato ? ' selected' : '') + '>' + esc(nome) + '</option>';
+  });
+  return html;
+}
 
 function gruppiPliometria(){ return PLIOMETRIA_GRUPPI; }
 
@@ -2436,6 +2462,15 @@ window.aggiornaVelocitaBlocco = function(el){
 
 function normalizzaBlocco(b){
   if(!b) return b;
+  if(/tecnica di salto/i.test(b.tipo) && !Array.isArray(b.voci)){
+    b.specialita = b.specialita || 'Asta';
+    b.voci = (b.focus || b.ripetuta || b.serie) ? [{
+      nome: b.focus || '',
+      descrizione: b.ripetuta || '',
+      serie: +b.serie || 0,
+      recupero: b.recupero || ''
+    }] : [];
+  }
   if(/plio/i.test(b.tipo) && !Array.isArray(b.voci)){
     b.voci = (b.focus || b.ripetuta) ? [{
       nome: b.focus || '',
@@ -2565,6 +2600,7 @@ function dettagliBlocco(b){
   if(Array.isArray(b.voci) && b.voci.length){
     const testi = b.voci.map(v => {
       const pezzi = [];
+      if(v.descrizione) return (v.nome || '—') + ' (' + v.descrizione + ')';
       if(+v.serie > 0) pezzi.push(+v.serie + ' serie');
       if(v.ripetuta) pezzi.push(v.ripetuta);
       return (v.nome || '—') + (pezzi.length ? ' (' + pezzi.join(' · ') + ')' : '');
@@ -3076,6 +3112,45 @@ function scegliAndatura(nome){
   chiudiAndature();
 }
 
+window.cambiaSpecialitaTecnica = function(sel){
+  const bloccoEl = sel && sel.closest ? sel.closest('.blocco-row') : null;
+  if(!bloccoEl) return;
+  const cont = bloccoEl.parentElement;
+  const indice = Array.prototype.indexOf.call(cont.children, bloccoEl);
+  const arr = getBlocchiFromUI(cont.id);
+  if(arr[indice]){
+    arr[indice].specialita = sel.value;
+    if(Array.isArray(arr[indice].voci)) arr[indice].voci.forEach(v => { v.nome = ''; });
+  }
+  sincronizzaArrayBlocchi(cont.id, arr);
+  renderBlocchiUI(cont.id, arr);
+};
+
+window.scegliEsercizioTecnica = function(sel){
+  const riga = sel.closest('.tecnica-riga');
+  if(!riga) return;
+  riga.setAttribute('data-nome', sel.value || '');
+};
+
+function aggiungiVoceTecnica(containerId, bloccoIndice){
+  const arr = getBlocchiFromUI(containerId);
+  const blocco = arr[bloccoIndice];
+  if(!blocco) return;
+  if(!Array.isArray(blocco.voci)) blocco.voci = [];
+  blocco.voci.push({ nome: '', descrizione: '', serie: 3, recupero: '' });
+  sincronizzaArrayBlocchi(containerId, arr);
+  renderBlocchiUI(containerId, arr);
+}
+
+function rimuoviVoceTecnica(containerId, bloccoIndice, voceIndice){
+  const arr = getBlocchiFromUI(containerId);
+  const blocco = arr[bloccoIndice];
+  if(!blocco || !Array.isArray(blocco.voci)) return;
+  blocco.voci.splice(voceIndice, 1);
+  sincronizzaArrayBlocchi(containerId, arr);
+  renderBlocchiUI(containerId, arr);
+}
+
 function aggiungiVoceElenco(containerId, bloccoIndice){
   const arr = getBlocchiFromUI(containerId);
   const blocco = arr[bloccoIndice];
@@ -3279,6 +3354,65 @@ function renderBlocchiUI(containerId, blocchi) {
       return;
     }
 
+    // ---- Tecnica di salto: esercizi per specialità, con descrizione ----
+    if(/tecnica di salto/i.test(b.tipo)){
+      const specialita = b.specialita === 'Alto' ? 'Alto' : 'Asta';
+      const voci = Array.isArray(b.voci) ? b.voci : [];
+      const righeNum = Math.max(1, voci.length);
+
+      const celle = voci.length ? voci.map((v, k) => {
+        const opzioni = opzioniTecnica(specialita, v.nome || '');
+        const cellaEsercizio = opzioni
+          ? '<select class="t-esercizio" onchange="scegliEsercizioTecnica(this)" style="width:100%;">' + opzioni + '</select>'
+          : '<input class="t-esercizio" type="text" placeholder="es. valicata" value="' + esc(v.nome || '') + '" style="width:100%;">';
+        return '<tr class="tecnica-riga" data-nome="' + esc(v.nome || '') + '">' +
+          '<td>' + cellaEsercizio + '</td>' +
+          '<td><input class="t-descrizione" type="text" placeholder="descrizione dell\'esercizio" value="' + esc(v.descrizione || '') + '" style="width:100%;"></td>' +
+          '<td style="width:64px;"><input class="a-serie" type="number" min="1" value="' + (v.serie || '') + '"></td>' +
+          '<td style="width:96px;"><input class="a-recupero" type="text" placeholder="60s" value="' + esc(v.recupero || '') + '"></td>' +
+          '<td style="width:32px;"><button type="button" class="del" style="margin:0;" onclick="rimuoviVoceTecnica(\'' + containerId + '\', ' + i + ', ' + k + ')">✕</button></td>' +
+        '</tr>';
+      }).join('') : '<tr class="tecnica-riga"><td><button type="button" class="small" onclick="aggiungiVoceTecnica(\'' + containerId + '\', ' + i + ')" style="margin:0; background:#e7f0fa; color:#0d3b66; border:1px solid #cfd8e3;">＋ scegli il primo esercizio</button></td><td></td><td></td><td></td><td></td></tr>';
+
+      div.className = 'blocco-row blocco-andature';
+      div.setAttribute('data-specialita', specialita);
+      div.innerHTML = `
+        <div class="andature-bar">
+          <div class="blocco-field" style="flex:0 1 124px; margin:0;">
+            <label>Tipo</label>
+            <select class="b-tipo" onchange="cambiaTipoBlocco(this)">${optionsHtml}</select>
+          </div>
+          <div class="blocco-field" style="flex:0 1 110px; margin:0;">
+            <label>Specialità</label>
+            <select class="b-specialita" onchange="cambiaSpecialitaTecnica(this)" style="width:100%;">
+              <option value="Asta"${specialita === 'Asta' ? ' selected' : ''}>Asta</option>
+              <option value="Alto"${specialita === 'Alto' ? ' selected' : ''}>Alto</option>
+            </select>
+          </div>
+          <div class="blocco-field" style="flex:0 1 90px; margin:0;">
+            <label>Tempo (m:s)</label>
+            <input class="b-durata" type="text" placeholder="12:00" value="${inputDurata(b.durata)}" oninput="updateSummary('${containerId}')">
+          </div>
+          <div class="blocco-field" style="flex:0 1 82px; margin:0;">
+            <label>RPE</label>
+            <input class="b-rpe" type="number" min="1" max="10" placeholder="5" value="${b.rpe||''}" oninput="updateSummary('${containerId}')">
+          </div>
+          <button type="button" class="del" onclick="removeBlocco('${containerId}', ${i})" style="margin-left:auto;">✕</button>
+        </div>
+        <div class="andature-scroll">
+          <table class="andature-table">
+            <thead><tr><th>Esercizio</th><th>Descrizione</th><th>Serie</th><th>Recupero</th><th></th></tr></thead>
+            <tbody>${celle}</tbody>
+          </table>
+        </div>
+        <button type="button" class="small" onclick="aggiungiVoceTecnica('${containerId}', ${i})" style="margin-top:8px; background:#e7f0fa; color:#0d3b66; border:1px solid #cfd8e3; font-size:12px; padding:6px 10px;">＋ Aggiungi esercizio</button>`;
+
+      const selT = div.querySelector('.b-tipo');
+      if(selT){ selT.value = b.tipo; }
+      cont.appendChild(div);
+      return;
+    }
+
     if(tipoSemplice(b.tipo)){
       div.innerHTML = `
         <div class="blocco-field field-type">
@@ -3402,6 +3536,20 @@ function getBlocchiFromUI(containerId) {
     const obiettivo = row.getAttribute('data-obiettivo') || '';
     const noteTecnica = row.getAttribute('data-note') || '';
     const gruppoAndatura = +(row.getAttribute('data-gruppo-andatura') || 0);
+    if(/tecnica di salto/i.test(tipo)){
+      const voci = [];
+      Array.prototype.slice.call(row.querySelectorAll('.tecnica-riga')).forEach(function(f){
+        const vval = function(sel){ const el = f.querySelector(sel); return el ? String(el.value || '') : ''; };
+        voci.push({
+          nome: f.getAttribute('data-nome') || vval('.t-esercizio'),
+          descrizione: vval('.t-descrizione').trim(),
+          serie: +vval('.a-serie') || 0,
+          recupero: vval('.a-recupero').trim()
+        });
+      });
+      blocchi.push({tipo, durata, rpe, recupero:'', recuperoFine:'', focus:'', esercizio:'', specialita: row.getAttribute('data-specialita') || 'Asta', voci});
+      return;
+    }
     if(String(tipo) === 'Andature' || /plio/i.test(tipo)){
       const voci = [];
       Array.prototype.slice.call(row.querySelectorAll('.andature-riga')).forEach(function(f){
