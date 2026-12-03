@@ -454,7 +454,7 @@
   </div>
 
   <header>
-    <h1>🏅 ALTO & ASTA Manager — Gestione Allenamenti <span id="appVersione" style="font-size:11px; font-weight:700; background:#e7f0fa; color:#0d3b66; border:1px solid #cfd8e3; border-radius:10px; padding:2px 8px; vertical-align:middle;">v111</span></h1>
+    <h1>🏅 ALTO & ASTA Manager — Gestione Allenamenti <span id="appVersione" style="font-size:11px; font-weight:700; background:#e7f0fa; color:#0d3b66; border:1px solid #cfd8e3; border-radius:10px; padding:2px 8px; vertical-align:middle;">v112</span></h1>
     <div class="user-info">
       <span id="userInfoSpan">👤 <b id="coachNameDisplay"></b></span>
       <button id="btnTema" title="Cambia tema chiaro/scuro">🌙</button>
@@ -686,17 +686,22 @@
         <div class="card">
           <h3>Allenamenti Assegnati</h3>
           <table>
-            <thead><tr><th>Data</th><th>Modello</th><th>Blocchi</th><th></th></tr></thead>
+            <thead><tr><th>Data</th><th>Modello</th><th>Blocchi</th></tr></thead>
             <tbody id="homeTblPlan"></tbody>
           </table>
         </div>
 
         <div class="card">
-          <h3>Ultime 5 Sedute Svolte</h3>
-          <table>
-            <thead><tr><th>Data</th><th>Blocchi</th><th>Note</th></tr></thead>
-            <tbody id="homeTblDone"></tbody>
-          </table>
+          <h3 style="display:flex; align-items:center; justify-content:space-between; gap:10px;">
+            <span>Ultime 5 Sedute Svolte <span id="homeDoneConteggio" style="font-weight:400; font-size:12px; color:#7b8794;"></span></span>
+            <button class="small" id="btnToggleDone" onclick="toggleSeduteSvolte()" style="margin:0; background:#e7f0fa; color:#0d3b66; border:1px solid #cfd8e3;">▸ Mostra</button>
+          </h3>
+          <div id="wrapDone" style="display:none; margin-top:8px;">
+            <table>
+              <thead><tr><th>Data</th><th>Blocchi</th><th>Note</th></tr></thead>
+              <tbody id="homeTblDone"></tbody>
+            </table>
+          </div>
         </div>
 
         <div class="card">
@@ -2136,7 +2141,7 @@ function loadData(){
   }catch(e){ console.warn(e); db = normalizzaDati(null); }
 }
 
-const VERSIONE = '111';
+const VERSIONE = '112';
 
 const TIPI_STANDARD = ['Riscaldamento', 'Mobilità', 'Andature', 'Velocità', 'Rincorsa', 'Tecnica di salto', 'Pliometria', 'Forza', 'Gara / Test', 'Recupero', 'Ostacoli', 'Reattività', 'Propriocezione', 'Tempo di Reazione'];
 
@@ -2524,6 +2529,21 @@ function dettagliBlocco(b){
 }
 /* elenco completo dei blocchi di una seduta, uno per riga */
 /* riga con il check-out dell'atleta, visibile all'allenatore */
+let seduteSvolteAperte = false;
+
+function toggleSeduteSvolte(){
+  seduteSvolteAperte = !seduteSvolteAperte;
+  const wrap = document.getElementById('wrapDone');
+  const btn = document.getElementById('btnToggleDone');
+  if(wrap) wrap.style.display = seduteSvolteAperte ? 'block' : 'none';
+  if(btn) btn.textContent = seduteSvolteAperte ? '▾ Nascondi' : '▸ Mostra';
+}
+
+function aggiornaConteggioSvolte(numero){
+  const box = document.getElementById('homeDoneConteggio');
+  if(box) box.textContent = numero ? '(' + numero + ')' : '';
+}
+
 function htmlDettaglioSessione(s){
   if(!s) return '';
   const carico = Math.round(caricoDiSessione(s));
@@ -4193,7 +4213,9 @@ function renderAssigned(){
     const tipi = s.blocchi.map(testoBlocco).join(' + ');
     const durataTot = durataDiSessione(s); const caricoTot = caricoDiSessione(s);
     const azioni = isAthleteMode
-      ? '<span class="pill grey">sola lettura</span> ' + pulsanteCommenti(s.id)
+      ? '<button class="small" onclick="apriDettaglioSessione(\'' + s.id + '\')" style="margin:0; background:#e7f0fa; color:#0d3b66; border:1px solid #cfd8e3;">Dettagli</button> ' +
+        '<button class="ok small" onclick="segnaCompletataAtleta(\'' + s.id + '\')" style="margin:0;">Completato</button> ' +
+        pulsanteCommenti(s.id)
       : (s.completamento
           ? '<span class="pill" style="background:#e6f4ea; color:#1e6b34; font-weight:700;">completata</span> ' + pulsanteCommenti(s.id)
           : pulsanteCommenti(s.id) + `<button class="ok small" data-apri="${s.id}" data-mode="completa">Completa</button><button class="small" data-apri="${s.id}" data-mode="modifica">Modifica</button><button class="del" data-del-plan="${s.id}">✕</button>`);
@@ -5520,15 +5542,11 @@ function renderHomeScheda() {
   const plan = db.sessions.filter(s => s.atletaId === id && s.stato === 'pianificata').sort((x,y)=>x.data.localeCompare(y.data));
   const tPlan = document.getElementById('homeTblPlan');
   tPlan.innerHTML = '';
-  if(!plan.length) tPlan.innerHTML = '<tr><td colspan="4" style="text-align:center; color:#7b8794;">Nessun allenamento in programma</td></tr>';
+  if(!plan.length) tPlan.innerHTML = '<tr><td colspan="3" style="text-align:center; color:#7b8794;">Nessun allenamento in programma</td></tr>';
   plan.forEach(s => {
     const tipi = s.blocchi.map(testoBlocco).join(' + ');
-    const azione = '<button class="small" onclick="apriDettaglioSessione(\'' + s.id + '\')" style="margin:0; background:#e7f0fa; color:#0d3b66; border:1px solid #cfd8e3;">Dettagli</button> ' +
-      (isAthleteMode
-        ? `<button class="ok small" onclick="segnaCompletataAtleta('${s.id}')" style="margin:0;">Completato</button>`
-        : '');
     const tr = document.createElement('tr');
-    tr.innerHTML = `<td style="white-space:nowrap; vertical-align:top;">${esc(s.data)}</td><td style="vertical-align:top;"><b>${esc(s.planName||'Personalizzato')}</b><br><span style="font-size:11px; color:#7b8794;">${esc(testoDurata(durataDiSessione(s)))} · carico ${Math.round(caricoDiSessione(s))}</span></td><td style="white-space:normal; line-height:1.45; word-break:break-word; min-width:200px; vertical-align:top;">${esc(tipi)}</td><td style="white-space:nowrap; vertical-align:top;">${azione}</td>`;
+    tr.innerHTML = `<td style="white-space:nowrap; vertical-align:top;">${esc(s.data)}</td><td style="vertical-align:top;"><b>${esc(s.planName||'Personalizzato')}</b><br><span style="font-size:11px; color:#7b8794;">${esc(testoDurata(durataDiSessione(s)))} · carico ${Math.round(caricoDiSessione(s))}</span></td><td style="white-space:normal; line-height:1.45; word-break:break-word; min-width:200px; vertical-align:top;">${esc(tipi)}</td>`;
     tPlan.appendChild(tr);
   });
   etichetteTabella('homeTblPlan');
@@ -5543,6 +5561,7 @@ function renderHomeScheda() {
     tr.innerHTML = `<td>${esc(s.data)}</td><td>${esc(tipi)}</td><td>${esc(s.note||'—')}</td>`;
     tDone.appendChild(tr);
   });
+  aggiornaConteggioSvolte(done.length);
 }
 
 /* =========================================================
