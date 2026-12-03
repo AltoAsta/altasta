@@ -454,7 +454,7 @@
   </div>
 
   <header>
-    <h1>🏅 ALTO & ASTA Manager — Gestione Allenamenti <span id="appVersione" style="font-size:11px; font-weight:700; background:#e7f0fa; color:#0d3b66; border:1px solid #cfd8e3; border-radius:10px; padding:2px 8px; vertical-align:middle;">v107</span></h1>
+    <h1>🏅 ALTO & ASTA Manager — Gestione Allenamenti <span id="appVersione" style="font-size:11px; font-weight:700; background:#e7f0fa; color:#0d3b66; border:1px solid #cfd8e3; border-radius:10px; padding:2px 8px; vertical-align:middle;">v108</span></h1>
     <div class="user-info">
       <span id="userInfoSpan">👤 <b id="coachNameDisplay"></b></span>
       <button id="btnTema" title="Cambia tema chiaro/scuro">🌙</button>
@@ -496,6 +496,24 @@
       <p class="hint" id="rpeSessioneInfo" style="margin:0 0 10px;"></p>
       <p class="hint" style="margin:0 0 8px;">Quanto è stata dura la seduta? 1 = molto facile, 10 = massimo.</p>
       <div id="rpeChips" style="display:grid; grid-template-columns:repeat(5, 1fr); gap:6px;"></div>
+      <p class="hint" style="margin:14px 0 6px;">E adesso come ti senti? 1 = pessimo, 5 = ottimo.</p>
+      <div id="rpeCheckin" style="display:grid; grid-template-columns:repeat(3, minmax(0,1fr)); gap:10px;">
+        <div>
+          <label style="font-size:11px;">Dolore muscolare</label>
+          <input type="hidden" id="coDolore">
+          <div class="ck-riga" data-campo="coDolore" style="display:grid; grid-template-columns:repeat(5, 1fr); gap:4px; margin:0;"></div>
+        </div>
+        <div>
+          <label style="font-size:11px;">Stress</label>
+          <input type="hidden" id="coStress">
+          <div class="ck-riga" data-campo="coStress" style="display:grid; grid-template-columns:repeat(5, 1fr); gap:4px; margin:0;"></div>
+        </div>
+        <div>
+          <label style="font-size:11px;">Umore</label>
+          <input type="hidden" id="coUmore">
+          <div class="ck-riga" data-campo="coUmore" style="display:grid; grid-template-columns:repeat(5, 1fr); gap:4px; margin:0;"></div>
+        </div>
+      </div>
       <div style="margin-top:12px;"><label>Nota (facoltativa)</label><input id="rpeNota" placeholder="es. fastidio al tendine, gambe pesanti..."></div>
       <p class="hint" id="rpeStato" style="margin:8px 0 0; min-height:16px;"></p>
       <div style="display:flex; gap:8px; margin-top:10px;">
@@ -2092,7 +2110,7 @@ function loadData(){
   }catch(e){ console.warn(e); db = normalizzaDati(null); }
 }
 
-const VERSIONE = '107';
+const VERSIONE = '108';
 
 const TIPI_STANDARD = ['Riscaldamento', 'Mobilità', 'Andature', 'Velocità', 'Rincorsa', 'Tecnica di salto', 'Pliometria', 'Forza', 'Gara / Test', 'Recupero', 'Ostacoli', 'Reattività', 'Propriocezione', 'Tempo di Reazione'];
 
@@ -2479,6 +2497,21 @@ function dettagliBlocco(b){
   return parti.join(' · ');
 }
 /* elenco completo dei blocchi di una seduta, uno per riga */
+/* riga con il check-out dell'atleta, visibile all'allenatore */
+function rigaCheckout(s){
+  const rpe = rpePercepito(s);
+  const co = (s && s.checkout) || null;
+  const nota = (s && s.rpeNota) ? String(s.rpeNota).trim() : '';
+  if(rpe === null && !co && !nota) return '';
+  const pezzi = [];
+  if(rpe !== null) pezzi.push('RPE ' + rpe);
+  if(co && co.dolore) pezzi.push('dolore ' + co.dolore);
+  if(co && co.stress) pezzi.push('stress ' + co.stress);
+  if(co && co.umore) pezzi.push('umore ' + co.umore);
+  if(nota) pezzi.push('“' + nota + '”');
+  return '<div style="font-size:11px; color:#0d6b4f; background:#e9f7f1; border:1px solid #c8e9dc; border-radius:6px; padding:3px 7px; margin-top:4px; line-height:1.35;">✅ check-out: ' + esc(pezzi.join(' · ')) + '</div>';
+}
+
 function dettaglioBlocchiHtml(s){
   const blocchi = (s && Array.isArray(s.blocchi)) ? s.blocchi : [];
   if(!blocchi.length) return '<span style="color:#9aa7b4;">—</span>';
@@ -4174,7 +4207,7 @@ function renderSedute(){
     const durataTot = durataDiSessione(s); const caricoTot = caricoDiSessione(s);
     const esitoBadge = (s.completamento === 'parziale') ? ' <span class="pill" style="background:#fff3cd; color:#856404; font-weight:700;">parziale ' + Math.round(quota * 100) + '%</span>' : '';
     const tr=document.createElement('tr');
-    tr.innerHTML=`<td>${esc(s.data)}${esitoBadge}</td><td>${esc(nomeAtleta(s.atletaId))}</td><td style="font-size:12px; white-space:normal; line-height:1.45; overflow-wrap:anywhere;">${esc(tipi||'—')}</td><td>${testoDurata(durataTot)}</td><td>${getSemaforo(caricoTot, 'session')} ${Math.round(caricoTot)}${caricoStimato(s) ? ' <span style="font-size:10px; color:#9aa7b4;">stimato</span>' : ''}</td><td>${
+    tr.innerHTML=`<td>${esc(s.data)}${esitoBadge}</td><td>${esc(nomeAtleta(s.atletaId))}</td><td style="font-size:12px; white-space:normal; line-height:1.45; overflow-wrap:anywhere;">${esc(tipi||'—')}${rigaCheckout(s)}</td><td>${testoDurata(durataTot)}</td><td>${getSemaforo(caricoTot, 'session')} ${Math.round(caricoTot)}${caricoStimato(s) ? ' <span style="font-size:10px; color:#9aa7b4;">stimato</span>' : ''}</td><td>${
       isAthleteMode
         ? (rpePercepito(s) !== null
             ? '<span class="pill" style="background:#e6f4ea; color:#1e7d34; font-weight:700;">RPE ' + rpePercepito(s) + '</span> <button class="small" onclick="apriValutazioneRpe(\'' + s.id + '\')">Modifica</button>'
@@ -7975,7 +8008,63 @@ const SQL_SETUP = [
 "end;",
 "$fc$;",
 "",
-"grant execute on function public.atleta_completa(text, text, text) to anon, authenticated;"
+"grant execute on function public.atleta_completa(text, text, text) to anon, authenticated;",
+"",
+"create or replace function public.atleta_checkout(",
+"  p_codice text, p_pin text, p_sessione text, p_rpe int,",
+"  p_dolore int default null, p_stress int default null, p_umore int default null, p_nota text default null)",
+"returns boolean",
+"language plpgsql security definer set search_path = public, extensions",
+"as $fco$",
+"declare",
+"  v_hash text; v_coach uuid; v_data jsonb; v_ath jsonb; v_id text; v_sess jsonb;",
+"begin",
+"  if p_rpe is null or p_rpe < 1 or p_rpe > 10 then return false; end if;",
+"",
+"  v_hash := 'sha256:' || encode(digest(coalesce(p_pin, ''), 'sha256'), 'hex');",
+"  select cd.coach_id, cd.data into v_coach, v_data",
+"  from public.coach_data cd",
+"  where exists (",
+"    select 1 from jsonb_array_elements(coalesce(cd.data->'athletes', '[]'::jsonb)) a",
+"    where lower(coalesce(a->>'codice', '')) = lower(coalesce(p_codice, ''))",
+"      and coalesce(a->>'password', '') in (v_hash, coalesce(p_pin, ''))",
+"  ) limit 1;",
+"  if v_data is null then return false; end if;",
+"",
+"  select a into v_ath from jsonb_array_elements(coalesce(v_data->'athletes', '[]'::jsonb)) a",
+"   where lower(coalesce(a->>'codice', '')) = lower(coalesce(p_codice, '')) limit 1;",
+"  v_id := v_ath->>'id';",
+"",
+"  select s into v_sess from jsonb_array_elements(coalesce(v_data->'sessions', '[]'::jsonb)) s",
+"   where s->>'id' = p_sessione limit 1;",
+"  if v_sess is null or (v_sess->>'atletaId') <> v_id then return false; end if;",
+"",
+"  update public.coach_data cd",
+"     set data = jsonb_set(cd.data, '{sessions}', (",
+"           select jsonb_agg(",
+"             case when e->>'id' = p_sessione",
+"               then e || jsonb_build_object(",
+"                      'rpeAtleta', p_rpe,",
+"                      'rpeNota', coalesce(p_nota, ''),",
+"                      'rpeQuando', to_char(now() at time zone 'utc', 'YYYY-MM-DD\"T\"HH24:MI:SS\"Z\"'),",
+"                      'checkout', jsonb_build_object(",
+"                        'dolore', p_dolore, 'stress', p_stress, 'umore', p_umore,",
+"                        'quando', to_char(now() at time zone 'utc', 'YYYY-MM-DD\"T\"HH24:MI:SS\"Z\"')))",
+"               else e end)",
+"           from jsonb_array_elements(coalesce(cd.data->'sessions', '[]'::jsonb)) e)),",
+"         updated_at = now()",
+"   where cd.coach_id = v_coach;",
+"",
+"  begin",
+"    update public.sessions set rpe_atleta = p_rpe where id = p_sessione and coach_id = v_coach;",
+"  exception when undefined_column then null;",
+"  end;",
+"",
+"  return true;",
+"end;",
+"$fco$;",
+"",
+"grant execute on function public.atleta_checkout(text, text, text, int, int, int, int, text) to anon, authenticated;"
 ].join('\n');
 
 /* --- pannello di configurazione del cloud (schermata di accesso) --- */
@@ -8920,6 +9009,12 @@ function apriValutazioneRpe(sessioneId){
     chips.innerHTML = [1,2,3,4,5,6,7,8,9,10].map(v =>
       '<button type="button" class="ck-v" data-rpe="' + v + '" style="width:100%; height:44px;">' + v + '</button>').join('');
   }
+  costruisciChipCheckout();
+  const co = s.checkout || {};
+  scegliValoreCheckout('coDolore', +co.dolore || 0);
+  scegliValoreCheckout('coStress', +co.stress || 0);
+  scegliValoreCheckout('coUmore', +co.umore || 0);
+
   const nota = document.getElementById('rpeNota');
   if(nota) nota.value = (s.rpeNota || '');
   const esistente = rpePercepito(s);
@@ -8930,6 +9025,30 @@ function apriValutazioneRpe(sessioneId){
   const stato = document.getElementById('rpeStato');
   if(stato) stato.textContent = '';
   if(modal) modal.style.display = 'flex';
+}
+
+function costruisciChipCheckout(){
+  ['coDolore','coStress','coUmore'].forEach(function(campo){
+    const riga = document.querySelector('.ck-riga[data-campo="' + campo + '"]');
+    if(!riga) return;
+    if(!riga.innerHTML){
+      let html = '';
+      for(let v = 1; v <= 5; v++){
+        html += '<button type="button" class="ck-v" data-v="' + v + '" style="width:100%; height:36px; font-size:13px;" onclick="scegliValoreCheckout(\'' + campo + '\', ' + v + ')">' + v + '</button>';
+      }
+      riga.innerHTML = html;
+    }
+  });
+}
+
+function scegliValoreCheckout(campo, valore){
+  const input = document.getElementById(campo);
+  if(input) input.value = valore;
+  const riga = document.querySelector('.ck-riga[data-campo="' + campo + '"]');
+  if(!riga) return;
+  Array.prototype.forEach.call(riga.querySelectorAll('.ck-v'), function(b){
+    b.classList.toggle('sel', +b.dataset.v === +valore);
+  });
 }
 
 function chiudiValutazioneRpe(){
@@ -8947,11 +9066,21 @@ async function salvaRpeAtleta(){
   if(!id) return;
 
   const nota = (document.getElementById('rpeNota') || {}).value || '';
+  const valoreDi = campo => +((document.getElementById(campo) || {}).value) || 0;
+  const dolore = valoreDi('coDolore');
+  const stress = valoreDi('coStress');
+  const umore = valoreDi('coUmore');
+
   const sessione = (db.sessions || []).filter(x => x.id === id)[0];
-  if(sessione){ sessione.rpeAtleta = valore; sessione.rpeQuando = new Date().toISOString(); sessione.rpeNota = String(nota).trim(); }
+  if(sessione){
+    sessione.rpeAtleta = valore;
+    sessione.rpeQuando = new Date().toISOString();
+    sessione.rpeNota = String(nota).trim();
+    sessione.checkout = { dolore: dolore, stress: stress, umore: umore, quando: new Date().toISOString() };
+  }
 
   if(cloudAttivo() && cloudAtleta && credenzialiAtleta.codice){
-    try{ await cloudRpeAtleta(id, valore); }
+    try{ await cloudCheckoutAtleta(id, valore, dolore, stress, umore, String(nota).trim()); }
     catch(e){ if(stato) stato.textContent = 'Non riesco a inviarlo: ' + messaggioCloud(e.message); return; }
   } else {
     saveData();
@@ -8999,15 +9128,28 @@ async function segnaCompletataAtleta(sessioneId){
   sessione.completamento = 'completo';
   sessione.completataIl = new Date().toISOString();
 
+  renderAll();
+  apriValutazioneRpe(sessioneId);   // prima si apre il check-out, poi si invia
+
   if(cloudAttivo() && cloudAtleta && credenzialiAtleta.codice){
     try{ await cloudCompletaSessione(sessioneId); }
-    catch(e){ alert('Non riesco a registrare il completamento: ' + messaggioCloud(e.message)); }
+    catch(e){ segnalaErrore('completamento non inviato all\'allenatore: ' + messaggioCloud(e.message)); }
   } else {
     saveData();
   }
+}
 
-  renderAll();
-  apriValutazioneRpe(sessioneId);
+async function cloudCheckoutAtleta(sessioneId, rpe, dolore, stress, umore, nota){
+  return await cloudRichiesta('POST', '/rest/v1/rpc/atleta_checkout', {
+    p_codice: credenzialiAtleta.codice,
+    p_pin: credenzialiAtleta.pin,
+    p_sessione: sessioneId,
+    p_rpe: rpe,
+    p_dolore: dolore || null,
+    p_stress: stress || null,
+    p_umore: umore || null,
+    p_nota: nota || null
+  }, { noAuth: true });
 }
 
 async function cloudRpeAtleta(sessioneId, rpe){
@@ -9568,7 +9710,10 @@ if(typeof window !== 'undefined' && window.addEventListener){
       if(cloudAttivo() && Cloud.coachId && !editingSessionId && !cloudAtleta){ ricaricaDatiCloudSeCambiati(); }
     });
   }
-  if(typeof setInterval === 'function') setInterval(() => { if(isAthleteMode) aggiornaDatiAtleta(false); }, 120000);
+  if(typeof setInterval === 'function'){
+    setInterval(() => { if(isAthleteMode) aggiornaDatiAtleta(false); }, 120000);
+    setInterval(() => { if(!isAthleteMode && !cloudAtleta) ricaricaDatiCloudSeCambiati(); }, 90000);
+  }
 }
 
 mBlocchi = []; sBlocchi = [];
