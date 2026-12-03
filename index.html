@@ -464,7 +464,7 @@
   </div>
 
   <header>
-    <h1>🏅 ALTO & ASTA Manager — Gestione Allenamenti <span id="appVersione" style="font-size:11px; font-weight:700; background:#e7f0fa; color:#0d3b66; border:1px solid #cfd8e3; border-radius:10px; padding:2px 8px; vertical-align:middle;">v118</span></h1>
+    <h1>🏅 ALTO & ASTA Manager — Gestione Allenamenti <span id="appVersione" style="font-size:11px; font-weight:700; background:#e7f0fa; color:#0d3b66; border:1px solid #cfd8e3; border-radius:10px; padding:2px 8px; vertical-align:middle;">v121</span></h1>
     <div class="user-info">
       <span id="userInfoSpan">👤 <b id="coachNameDisplay"></b></span>
       <button id="btnTema" title="Cambia tema chiaro/scuro">🌙</button>
@@ -974,7 +974,7 @@
                 Carico
                 <button type="button" onclick="alert('IL CARICO (O TRAINING LOAD)\n\nIl Carico è un indice numerico che indica quanto \'pesa\' un allenamento a livello fisiologico, indipendentemente dal tipo di esercizio.\n\nCALCOLO (Metodo Session-RPE di Carl Foster):\nCarico = Durata (min) × RPE (1-10)\n\nIl carico totale è la somma dei singoli blocchi.\n\nSEMAFORO:\nVerde (Adatto): minore di 400\nGiallo (Medio/Alto): tra 400 e 800\nRosso (Troppo Elevato): maggiore di 800')" style="background:#0d3b66; color:#fff; border:none; border-radius:50%; width:20px; height:20px; font-weight:bold; cursor:pointer; display:inline-flex; align-items:center; justify-content:center; margin-left:6px; font-family:Arial,sans-serif; font-size:12px;">?</button>
               </th>
-              <th>Azioni</th>
+              <th>Check-out</th>
             </tr>
           </thead>
           <tbody id="tblSedute"></tbody>
@@ -2180,7 +2180,7 @@ function loadData(){
   }catch(e){ console.warn(e); db = normalizzaDati(null); }
 }
 
-const VERSIONE = '118';
+const VERSIONE = '121';
 
 const TIPI_STANDARD = ['Riscaldamento', 'Mobilità', 'Andature', 'Velocità', 'Rincorsa', 'Tecnica di salto', 'Pliometria', 'Forza', 'Gara / Test', 'Recupero', 'Ostacoli', 'Reattività', 'Propriocezione', 'Tempo di Reazione'];
 
@@ -4429,12 +4429,12 @@ function renderSedute(){
     const durataTot = durataDiSessione(s); const caricoTot = caricoDiSessione(s);
     const esitoBadge = (s.completamento === 'parziale') ? ' <span class="pill" style="background:#fff3cd; color:#856404; font-weight:700;">parziale ' + Math.round(quota * 100) + '%</span>' : '';
     const tr=document.createElement('tr');
-    tr.innerHTML=`<td>${esc(s.data)}${esitoBadge}</td><td>${esc(nomeAtleta(s.atletaId))}</td><td style="font-size:12px; white-space:normal; line-height:1.45; overflow-wrap:anywhere;">${esc(tipi||'—')}${rigaCheckout(s)}</td><td>${testoDurata(durataTot)}</td><td>${getSemaforo(caricoTot, 'session')} ${Math.round(caricoTot)}${caricoStimato(s) ? ' <span style="font-size:10px; color:#9aa7b4;">stimato</span>' : ''}</td><td>${
+    tr.innerHTML=`<td>${esc(s.data)}${esitoBadge}</td><td>${esc(nomeAtleta(s.atletaId))}</td><td style="font-size:12px; white-space:normal; line-height:1.45; overflow-wrap:anywhere;">${esc(tipi||'—')}${rigaCheckout(s)}</td><td>${testoDurata(durataTot)}</td><td>${getSemaforo(caricoTot, 'session')} ${Math.round(caricoTot)}${caricoStimato(s) ? ' <span style="font-size:10px; color:#9aa7b4;">stimato</span>' : ''}</td><td style="white-space:nowrap;">${
       isAthleteMode
         ? (rpePercepito(s) !== null
-            ? '<span class="pill" style="background:#e6f4ea; color:#1e7d34; font-weight:700;">RPE ' + rpePercepito(s) + '</span> <button class="small" onclick="apriValutazioneRpe(\'' + s.id + '\')">Modifica</button>'
+            ? '<span class="pill" style="background:#e6f4ea; color:#1e7d34; font-weight:700;">RPE ' + rpePercepito(s) + '</span>'
             : '<button class="small" onclick="apriValutazioneRpe(\'' + s.id + '\')" style="background:#e7f0fa; color:#0d3b66; border:1px solid #cfd8e3;">Check-out</button>')
-        : `<button class="small" data-edit="${s.id}" data-target="sedute" title="Correggi un dato di questa seduta già svolta" style="background:#f1f4f8; color:#7b8794; border:1px solid #e3e9f0; padding:4px 9px;">✎</button>`
+        : ('<button class="small" data-edit="' + s.id + '" data-target="sedute" title="Correggi un dato di questa seduta svolta" style="margin:0; padding:3px 7px; font-size:12px; background:#f1f4f8; color:#7b8794; border:1px solid #e3e9f0;">✎</button>')
     }</td>`;
     t.appendChild(tr);
   });
