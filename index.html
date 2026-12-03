@@ -454,7 +454,7 @@
   </div>
 
   <header>
-    <h1>🏅 ALTO & ASTA Manager — Gestione Allenamenti <span id="appVersione" style="font-size:11px; font-weight:700; background:#e7f0fa; color:#0d3b66; border:1px solid #cfd8e3; border-radius:10px; padding:2px 8px; vertical-align:middle;">v108</span></h1>
+    <h1>🏅 ALTO & ASTA Manager — Gestione Allenamenti <span id="appVersione" style="font-size:11px; font-weight:700; background:#e7f0fa; color:#0d3b66; border:1px solid #cfd8e3; border-radius:10px; padding:2px 8px; vertical-align:middle;">v111</span></h1>
     <div class="user-info">
       <span id="userInfoSpan">👤 <b id="coachNameDisplay"></b></span>
       <button id="btnTema" title="Cambia tema chiaro/scuro">🌙</button>
@@ -490,10 +490,36 @@
     </div>
   </div>
 
+  <div id="modalSessione" style="display:none; position:fixed; inset:0; background:rgba(10,20,30,.55); z-index:9994; align-items:center; justify-content:center; padding:16px;">
+    <div class="modal-scuro" style="background:var(--superficie); border-radius:14px; padding:18px; max-width:720px; width:100%; max-height:88vh; overflow:auto; box-shadow:0 20px 50px rgba(0,0,0,.25);">
+      <div style="display:flex; align-items:flex-start; justify-content:space-between; gap:10px;">
+        <h2 id="sessTitolo" style="margin:0; font-size:16px;"></h2>
+        <button class="del" id="btnChiudiSessione" style="margin:0;">✕</button>
+      </div>
+      <div id="sessContenuto" style="margin-top:10px; font-size:13px;"></div>
+      <div style="display:flex; gap:8px; margin-top:14px;">
+        <button class="ok" id="btnSessCompleta" style="margin:0; flex:1;">Segna come completato</button>
+      </div>
+    </div>
+  </div>
+
   <div id="modalRpe" style="display:none; position:fixed; inset:0; background:rgba(10,20,30,.55); z-index:9994; align-items:center; justify-content:center; padding:16px;">
     <div class="modal-scuro" style="background:var(--superficie); border-radius:14px; padding:18px; max-width:460px; width:100%; box-shadow:0 20px 50px rgba(0,0,0,.25);">
       <h2 style="margin:0 0 4px; font-size:16px;">✅ Check-out: com'è andata?</h2>
       <p class="hint" id="rpeSessioneInfo" style="margin:0 0 10px;"></p>
+      <div style="margin:0 0 12px; padding:9px 10px; border:1px solid var(--bordo-2); border-radius:9px;">
+        <label style="margin:0 0 6px;">Hai svolto tutto l'allenamento?</label>
+        <div style="display:flex; gap:6px; flex-wrap:wrap;">
+          <button type="button" class="ck-v" id="btnCompTutto" data-comp="completo" style="width:auto; padding:0 14px; height:38px; font-size:13px; font-weight:700;" onclick="impostaCompletamento('completo')">Tutto</button>
+          <button type="button" class="ck-v" id="btnCompParziale" data-comp="parziale" style="width:auto; padding:0 14px; height:38px; font-size:13px; font-weight:700;" onclick="impostaCompletamento('parziale')">In parte</button>
+        </div>
+        <div id="rpeQuote" style="display:none; margin-top:8px;">
+          <span style="font-size:12px; color:#52606d; margin-right:6px;">Quanto hai fatto?</span>
+          <button type="button" class="ck-v" data-quota="0.75" style="width:auto; padding:0 12px; height:34px; font-size:12.5px;" onclick="impostaQuota(0.75)">75%</button>
+          <button type="button" class="ck-v" data-quota="0.5" style="width:auto; padding:0 12px; height:34px; font-size:12.5px;" onclick="impostaQuota(0.5)">50%</button>
+          <button type="button" class="ck-v" data-quota="0.25" style="width:auto; padding:0 12px; height:34px; font-size:12.5px;" onclick="impostaQuota(0.25)">25%</button>
+        </div>
+      </div>
       <p class="hint" style="margin:0 0 8px;">Quanto è stata dura la seduta? 1 = molto facile, 10 = massimo.</p>
       <div id="rpeChips" style="display:grid; grid-template-columns:repeat(5, 1fr); gap:6px;"></div>
       <p class="hint" style="margin:14px 0 6px;">E adesso come ti senti? 1 = pessimo, 5 = ottimo.</p>
@@ -2110,7 +2136,7 @@ function loadData(){
   }catch(e){ console.warn(e); db = normalizzaDati(null); }
 }
 
-const VERSIONE = '108';
+const VERSIONE = '111';
 
 const TIPI_STANDARD = ['Riscaldamento', 'Mobilità', 'Andature', 'Velocità', 'Rincorsa', 'Tecnica di salto', 'Pliometria', 'Forza', 'Gara / Test', 'Recupero', 'Ostacoli', 'Reattività', 'Propriocezione', 'Tempo di Reazione'];
 
@@ -2498,6 +2524,73 @@ function dettagliBlocco(b){
 }
 /* elenco completo dei blocchi di una seduta, uno per riga */
 /* riga con il check-out dell'atleta, visibile all'allenatore */
+function htmlDettaglioSessione(s){
+  if(!s) return '';
+  const carico = Math.round(caricoDiSessione(s));
+  let html = '<div class="summary-box" style="margin:0; display:flex; gap:16px; flex-wrap:wrap;">' +
+    '<div>Data: <b>' + esc(s.data) + '</b></div>' +
+    '<div>Modello: <b>' + esc(s.planName || 'Personalizzato') + '</b></div>' +
+    '<div>Durata: <b>' + esc(testoDurata(durataDiSessione(s))) + '</b></div>' +
+    '<div>Carico: <b>' + carico + '</b>' + (caricoStimato(s) ? ' <span style="font-size:11px; color:#9aa7b4;">stimato</span>' : '') + '</div>' +
+  '</div>';
+
+  html += '<table style="margin-top:12px;"><thead><tr><th>Blocco</th><th>Contenuto</th><th>Tempo</th><th>RPE</th><th>Recupero</th></tr></thead><tbody>';
+  (s.blocchi || []).forEach(function(b){
+    let contenuto = '';
+    if(Array.isArray(b.voci) && b.voci.length){
+      contenuto = '<ul style="margin:0; padding-left:16px;">' + b.voci.map(function(v){
+        const parti = [];
+        if(+v.serie) parti.push(+v.serie + ' serie');
+        if(v.ripetuta) parti.push(esc(v.ripetuta));
+        if(v.recupero) parti.push('rec ' + esc(v.recupero));
+        return '<li>' + esc(v.nome || '—') + (parti.length ? ' — ' + parti.join(' · ') : '') + '</li>';
+      }).join('') + '</ul>';
+    } else {
+      const parti = [];
+      if(+b.serie) parti.push(+b.serie + ' serie');
+      if(b.ripetuta) parti.push(esc(b.ripetuta));
+      if(b.focus) parti.push(esc(b.focus));
+      if(+b.salti) parti.push(+b.salti + ' salti');
+      if(+b.contatti) parti.push(+b.contatti + ' contatti');
+      contenuto = parti.join(' · ') || '—';
+    }
+    html += '<tr><td style="white-space:nowrap;"><b>' + esc(b.tipo || '—') + '</b></td>' +
+      '<td>' + contenuto + '</td>' +
+      '<td style="white-space:nowrap;">' + (b.durata ? esc(inputDurata(b.durata)) : '—') + '</td>' +
+      '<td>' + (b.rpe ? esc(String(b.rpe)) : '—') + '</td>' +
+      '<td>' + esc(b.recupero || b.recuperoFine || '—') + '</td></tr>';
+  });
+  if(!(s.blocchi || []).length) html += '<tr><td colspan="5" style="text-align:center; color:#7b8794;">Nessun blocco</td></tr>';
+  html += '</tbody></table>';
+
+  if(s.note) html += '<p class="hint" style="margin-top:10px;">Note dell\'allenatore: ' + esc(s.note) + '</p>';
+  const co = rigaCheckout(s);
+  if(co) html += co;
+  return html;
+}
+
+function apriDettaglioSessione(sessioneId){
+  const s = (db.sessions || []).filter(function(x){ return x.id === sessioneId; })[0];
+  if(!s) return;
+  const modal = document.getElementById('modalSessione');
+  const titolo = document.getElementById('sessTitolo');
+  const corpo = document.getElementById('sessContenuto');
+  const btn = document.getElementById('btnSessCompleta');
+  if(titolo) titolo.textContent = 'Allenamento del ' + s.data;
+  if(corpo) corpo.innerHTML = htmlDettaglioSessione(s);
+  if(btn){
+    const puoCompletare = isAthleteMode && s.stato !== 'completata';
+    btn.style.display = puoCompletare ? 'block' : 'none';
+    btn.onclick = function(){ chiudiDettaglioSessione(); segnaCompletataAtleta(s.id); };
+  }
+  if(modal) modal.style.display = 'flex';
+}
+
+function chiudiDettaglioSessione(){
+  const modal = document.getElementById('modalSessione');
+  if(modal) modal.style.display = 'none';
+}
+
 function rigaCheckout(s){
   const rpe = rpePercepito(s);
   const co = (s && s.checkout) || null;
@@ -4212,7 +4305,7 @@ function renderSedute(){
         ? (rpePercepito(s) !== null
             ? '<span class="pill" style="background:#e6f4ea; color:#1e7d34; font-weight:700;">RPE ' + rpePercepito(s) + '</span> <button class="small" onclick="apriValutazioneRpe(\'' + s.id + '\')">Modifica</button>'
             : '<button class="small" onclick="apriValutazioneRpe(\'' + s.id + '\')" style="background:#e7f0fa; color:#0d3b66; border:1px solid #cfd8e3;">Check-out</button>')
-        : `<button class="small" data-edit="${s.id}" data-target="sedute">Modifica</button>`
+        : `<button class="small" data-edit="${s.id}" data-target="sedute" title="Correggi un dato di questa seduta già svolta" style="background:#f1f4f8; color:#7b8794; border:1px solid #e3e9f0; padding:4px 9px;">✎</button>`
     }</td>`;
     t.appendChild(tr);
   });
@@ -4743,6 +4836,10 @@ document.body.addEventListener('click',e=>{
   if(t.dataset.edit){
     const s = db.sessions.find(x => x.id === t.dataset.edit);
     if(!s) return;
+    if(s.stato === 'completata'){
+      const conferma = confirm('Questa seduta è già stata svolta: stai correggendo un dato registrato.\n\nVuoi aprirla in correzione?');
+      if(!conferma) return;
+    }
     editingSessionId = s.id;
     editingKeepPlanned = false;
     impostaModalitaDiario('extra');
@@ -5426,11 +5523,12 @@ function renderHomeScheda() {
   if(!plan.length) tPlan.innerHTML = '<tr><td colspan="4" style="text-align:center; color:#7b8794;">Nessun allenamento in programma</td></tr>';
   plan.forEach(s => {
     const tipi = s.blocchi.map(testoBlocco).join(' + ');
-    const azione = isAthleteMode
-      ? `<button class="ok small" onclick="segnaCompletataAtleta('${s.id}')" style="margin:0;">Completato</button>`
-      : '<span style="font-size:11px; color:#9aa7b4;">—</span>';
+    const azione = '<button class="small" onclick="apriDettaglioSessione(\'' + s.id + '\')" style="margin:0; background:#e7f0fa; color:#0d3b66; border:1px solid #cfd8e3;">Dettagli</button> ' +
+      (isAthleteMode
+        ? `<button class="ok small" onclick="segnaCompletataAtleta('${s.id}')" style="margin:0;">Completato</button>`
+        : '');
     const tr = document.createElement('tr');
-    tr.innerHTML = `<td style="white-space:nowrap; vertical-align:top;">${esc(s.data)}</td><td style="vertical-align:top;"><b>${esc(s.planName||'Personalizzato')}</b><br><span style="font-size:11px; color:#7b8794;">${esc(testoDurata(durataDiSessione(s)))} · carico ${Math.round(caricoDiSessione(s))}</span></td><td style="white-space:normal; line-height:1.45; word-break:break-word; min-width:240px; vertical-align:top;">${dettaglioBlocchiHtml(s)}</td><td style="white-space:nowrap; vertical-align:top;">${azione}</td>`;
+    tr.innerHTML = `<td style="white-space:nowrap; vertical-align:top;">${esc(s.data)}</td><td style="vertical-align:top;"><b>${esc(s.planName||'Personalizzato')}</b><br><span style="font-size:11px; color:#7b8794;">${esc(testoDurata(durataDiSessione(s)))} · carico ${Math.round(caricoDiSessione(s))}</span></td><td style="white-space:normal; line-height:1.45; word-break:break-word; min-width:200px; vertical-align:top;">${esc(tipi)}</td><td style="white-space:nowrap; vertical-align:top;">${azione}</td>`;
     tPlan.appendChild(tr);
   });
   etichetteTabella('homeTblPlan');
@@ -8010,16 +8108,23 @@ const SQL_SETUP = [
 "",
 "grant execute on function public.atleta_completa(text, text, text) to anon, authenticated;",
 "",
+"",
+"drop function if exists public.atleta_checkout(text, text, text, int, int, int, int, text);",
+"",
 "create or replace function public.atleta_checkout(",
 "  p_codice text, p_pin text, p_sessione text, p_rpe int,",
-"  p_dolore int default null, p_stress int default null, p_umore int default null, p_nota text default null)",
+"  p_dolore int default null, p_stress int default null, p_umore int default null,",
+"  p_nota text default null, p_completamento text default 'completo', p_quota numeric default 1)",
 "returns boolean",
 "language plpgsql security definer set search_path = public, extensions",
 "as $fco$",
 "declare",
 "  v_hash text; v_coach uuid; v_data jsonb; v_ath jsonb; v_id text; v_sess jsonb;",
+"  v_comp text; v_quota numeric;",
 "begin",
 "  if p_rpe is null or p_rpe < 1 or p_rpe > 10 then return false; end if;",
+"  v_comp := case when p_completamento = 'parziale' then 'parziale' else 'completo' end;",
+"  v_quota := case when v_comp = 'parziale' then greatest(0.1, least(1, coalesce(p_quota, 0.5))) else 1 end;",
 "",
 "  v_hash := 'sha256:' || encode(digest(coalesce(p_pin, ''), 'sha256'), 'hex');",
 "  select cd.coach_id, cd.data into v_coach, v_data",
@@ -8046,17 +8151,20 @@ const SQL_SETUP = [
 "               then e || jsonb_build_object(",
 "                      'rpeAtleta', p_rpe,",
 "                      'rpeNota', coalesce(p_nota, ''),",
-"                      'rpeQuando', to_char(now() at time zone 'utc', 'YYYY-MM-DD\"T\"HH24:MI:SS\"Z\"'),",
+"                      'stato', 'completata',",
+"                      'completamento', v_comp,",
+"                      'quota', v_quota,",
 "                      'checkout', jsonb_build_object(",
-"                        'dolore', p_dolore, 'stress', p_stress, 'umore', p_umore,",
-"                        'quando', to_char(now() at time zone 'utc', 'YYYY-MM-DD\"T\"HH24:MI:SS\"Z\"')))",
+"                        'dolore', p_dolore, 'stress', p_stress, 'umore', p_umore))",
 "               else e end)",
 "           from jsonb_array_elements(coalesce(cd.data->'sessions', '[]'::jsonb)) e)),",
 "         updated_at = now()",
 "   where cd.coach_id = v_coach;",
 "",
 "  begin",
-"    update public.sessions set rpe_atleta = p_rpe where id = p_sessione and coach_id = v_coach;",
+"    update public.sessions",
+"       set rpe_atleta = p_rpe, stato = 'completata', completamento = v_comp, quota = v_quota",
+"     where id = p_sessione and coach_id = v_coach;",
 "  exception when undefined_column then null;",
 "  end;",
 "",
@@ -8064,7 +8172,7 @@ const SQL_SETUP = [
 "end;",
 "$fco$;",
 "",
-"grant execute on function public.atleta_checkout(text, text, text, int, int, int, int, text) to anon, authenticated;"
+"grant execute on function public.atleta_checkout(text, text, text, int, int, int, int, text, text, numeric) to anon, authenticated;"
 ].join('\n');
 
 /* --- pannello di configurazione del cloud (schermata di accesso) --- */
@@ -9009,6 +9117,10 @@ function apriValutazioneRpe(sessioneId){
     chips.innerHTML = [1,2,3,4,5,6,7,8,9,10].map(v =>
       '<button type="button" class="ck-v" data-rpe="' + v + '" style="width:100%; height:44px;">' + v + '</button>').join('');
   }
+  checkoutCompletamento = (s.completamento === 'parziale') ? 'parziale' : 'completo';
+  checkoutQuota = (+s.quota > 0 && +s.quota < 1) ? +s.quota : (checkoutCompletamento === 'parziale' ? 0.5 : 1);
+  aggiornaSceltaCompletamento();
+
   costruisciChipCheckout();
   const co = s.checkout || {};
   scegliValoreCheckout('coDolore', +co.dolore || 0);
@@ -9025,6 +9137,34 @@ function apriValutazioneRpe(sessioneId){
   const stato = document.getElementById('rpeStato');
   if(stato) stato.textContent = '';
   if(modal) modal.style.display = 'flex';
+}
+
+let checkoutCompletamento = 'completo';
+let checkoutQuota = 1;
+
+function aggiornaSceltaCompletamento(){
+  const tutto = document.getElementById('btnCompTutto');
+  const parziale = document.getElementById('btnCompParziale');
+  if(tutto) tutto.classList.toggle('sel', checkoutCompletamento === 'completo');
+  if(parziale) parziale.classList.toggle('sel', checkoutCompletamento === 'parziale');
+  const quote = document.getElementById('rpeQuote');
+  if(quote) quote.style.display = (checkoutCompletamento === 'parziale') ? 'block' : 'none';
+  Array.prototype.forEach.call(document.querySelectorAll('#rpeQuote [data-quota]'), function(b){
+    b.classList.toggle('sel', checkoutCompletamento === 'parziale' && Math.abs(+b.dataset.quota - checkoutQuota) < 0.001);
+  });
+}
+
+function impostaCompletamento(valore){
+  checkoutCompletamento = (valore === 'parziale') ? 'parziale' : 'completo';
+  if(checkoutCompletamento === 'completo') checkoutQuota = 1;
+  else if(!checkoutQuota || checkoutQuota >= 1) checkoutQuota = 0.5;
+  aggiornaSceltaCompletamento();
+}
+
+function impostaQuota(valore){
+  checkoutQuota = Math.max(0.1, Math.min(1, +valore || 1));
+  checkoutCompletamento = 'parziale';
+  aggiornaSceltaCompletamento();
 }
 
 function costruisciChipCheckout(){
@@ -9077,10 +9217,12 @@ async function salvaRpeAtleta(){
     sessione.rpeQuando = new Date().toISOString();
     sessione.rpeNota = String(nota).trim();
     sessione.checkout = { dolore: dolore, stress: stress, umore: umore, quando: new Date().toISOString() };
+    sessione.completamento = checkoutCompletamento;
+    sessione.quota = checkoutCompletamento === 'parziale' ? checkoutQuota : 1;
   }
 
   if(cloudAttivo() && cloudAtleta && credenzialiAtleta.codice){
-    try{ await cloudCheckoutAtleta(id, valore, dolore, stress, umore, String(nota).trim()); }
+    try{ await cloudCheckoutAtleta(id, valore, dolore, stress, umore, String(nota).trim(), checkoutCompletamento, sessione ? sessione.quota : 1); }
     catch(e){ if(stato) stato.textContent = 'Non riesco a inviarlo: ' + messaggioCloud(e.message); return; }
   } else {
     saveData();
@@ -9139,7 +9281,7 @@ async function segnaCompletataAtleta(sessioneId){
   }
 }
 
-async function cloudCheckoutAtleta(sessioneId, rpe, dolore, stress, umore, nota){
+async function cloudCheckoutAtleta(sessioneId, rpe, dolore, stress, umore, nota, completamento, quota){
   return await cloudRichiesta('POST', '/rest/v1/rpc/atleta_checkout', {
     p_codice: credenzialiAtleta.codice,
     p_pin: credenzialiAtleta.pin,
@@ -9148,7 +9290,9 @@ async function cloudCheckoutAtleta(sessioneId, rpe, dolore, stress, umore, nota)
     p_dolore: dolore || null,
     p_stress: stress || null,
     p_umore: umore || null,
-    p_nota: nota || null
+    p_nota: nota || null,
+    p_completamento: completamento || 'completo',
+    p_quota: (quota === undefined || quota === null) ? 1 : quota
   }, { noAuth: true });
 }
 
@@ -9690,6 +9834,7 @@ document.getElementById('btnCloudLink').onclick = copiaLinkConfigurazione;
 document.getElementById('btnCloudAccesso').onclick = creaLinkAccesso;
 document.getElementById('btnChiudiCloud').onclick = chiudiModalCloud;
 document.getElementById('btnChiudiAndature').onclick = chiudiAndature;
+document.getElementById('btnChiudiSessione').onclick = chiudiDettaglioSessione;
 document.getElementById('btnCloudLink2').onclick = copiaLinkConfigurazione;
 document.getElementById('btnCloudAccesso2').onclick = creaLinkAccesso;
 document.getElementById('btnCloudVaiConfig').onclick = vaiAllaConfigurazioneCloud;
