@@ -3,7 +3,7 @@
    - navigazione: rete prima, cache come riserva (gli aggiornamenti arrivano subito)
    - niente intercettazione delle chiamate a Supabase (altro dominio)
 */
-const CACHE = 'altasta-shell-v3';
+const CACHE = 'altasta-shell-v4';
 const SHELL = [
   './',
   './index.html',

@@ -3,7 +3,7 @@
   "short_name": "ALTO & ASTA",
   "description": "Gestione allenamenti per salto in alto e salto con l'asta: programmazione, sedute, check-in e analisi del carico.",
   "lang": "it",
-  "start_url": "./ALTO-ASTA-Manager.html",
+  "start_url": "./",
   "scope": "./",
   "display": "standalone",
   "orientation": "portrait-primary",
