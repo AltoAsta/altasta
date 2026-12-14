@@ -397,15 +397,16 @@
 
   /* allenamenti assegnati: schede impilate (nome in alto, azioni in fondo) */
   table.tab-schede thead{display:none;}
-  table.tab-schede, table.tab-schede tbody{display:block; width:100%; border:0;}
-  table.tab-schede tr{display:block; border:0; padding:0; margin:0 0 10px;}
-  table.tab-schede td{display:block; border:0; padding:0; width:auto;}
+  table.tab-schede, table.tab-schede tbody{display:block; width:100%; min-width:0 !important; max-width:100%; border:0;}
+  table.tab-schede tr{display:block; border:0; padding:0; margin:0 0 10px; max-width:100%;}
+  table.tab-schede td{display:block; border:0; padding:0; width:auto; max-width:100%; white-space:normal !important;}
   .scheda-assegnata{border:1px solid var(--bordo); border-radius:11px; padding:10px 12px; background:var(--superficie);}
   .scheda-testa{display:flex; align-items:baseline; justify-content:space-between; gap:10px; font-size:14px;}
   .scheda-testa b{color:#0d3b66;}
   .scheda-testa span{font-size:12px; color:#7b8794;}
   .scheda-titolo{font-size:12px; font-weight:700; color:#52606d; margin:2px 0 6px;}
-  .scheda-blocchi{margin-bottom:8px;}
+  .scheda-blocchi{margin-bottom:8px; white-space:normal; overflow-wrap:anywhere; word-break:break-word; max-width:100%;}
+  .scheda-blocchi *{max-width:100%;}
   .scheda-piede{display:flex; align-items:center; gap:14px; flex-wrap:wrap; border-top:1px solid var(--bordo-2); padding-top:8px; font-size:12px; color:#52606d;}
   .scheda-piede b{color:#0d3b66;}
   .scheda-azioni{margin-left:auto; display:flex; gap:6px; flex-wrap:wrap;}
@@ -524,7 +525,7 @@
   </div>
 
   <header>
-    <h1>🏅 ALTO & ASTA Manager — Gestione Allenamenti <span id="appVersione" style="font-size:11px; font-weight:700; background:#e7f0fa; color:#0d3b66; border:1px solid #cfd8e3; border-radius:10px; padding:2px 8px; vertical-align:middle;">v163</span></h1>
+    <h1>🏅 ALTO & ASTA Manager — Gestione Allenamenti <span id="appVersione" style="font-size:11px; font-weight:700; background:#e7f0fa; color:#0d3b66; border:1px solid #cfd8e3; border-radius:10px; padding:2px 8px; vertical-align:middle;">v164</span></h1>
     <div class="user-info">
       <span id="userInfoSpan">👤 <b id="coachNameDisplay"></b></span>
       <button id="btnTema" title="Cambia tema chiaro/scuro">🌙</button>
@@ -2267,7 +2268,7 @@ function loadData(){
   }catch(e){ console.warn(e); db = normalizzaDati(null); }
 }
 
-const VERSIONE = '163';
+const VERSIONE = '164';
 
 const TIPI_STANDARD = ['Riscaldamento', 'Mobilità', 'Andature', 'Velocità', 'Rincorsa', 'Tecnica di salto', 'Pliometria', 'Forza', 'Gara / Test', 'Recupero', 'Ostacoli', 'Reattività', 'Propriocezione', 'Tempo di Reazione'];
 
