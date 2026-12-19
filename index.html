@@ -525,7 +525,7 @@
   </div>
 
   <header>
-    <h1>🏅 ALTO & ASTA Manager — Gestione Allenamenti <span id="appVersione" style="font-size:11px; font-weight:700; background:#e7f0fa; color:#0d3b66; border:1px solid #cfd8e3; border-radius:10px; padding:2px 8px; vertical-align:middle;">v164</span></h1>
+    <h1>🏅 ALTO & ASTA Manager — Gestione Allenamenti <span id="appVersione" style="font-size:11px; font-weight:700; background:#e7f0fa; color:#0d3b66; border:1px solid #cfd8e3; border-radius:10px; padding:2px 8px; vertical-align:middle;">v165</span></h1>
     <div class="user-info">
       <span id="userInfoSpan">👤 <b id="coachNameDisplay"></b></span>
       <button id="btnTema" title="Cambia tema chiaro/scuro">🌙</button>
@@ -2268,9 +2268,9 @@ function loadData(){
   }catch(e){ console.warn(e); db = normalizzaDati(null); }
 }
 
-const VERSIONE = '164';
+const VERSIONE = '165';
 
-const TIPI_STANDARD = ['Riscaldamento', 'Mobilità', 'Andature', 'Velocità', 'Rincorsa', 'Tecnica di salto', 'Pliometria', 'Forza', 'Gara / Test', 'Recupero', 'Ostacoli', 'Reattività', 'Propriocezione', 'Tempo di Reazione'];
+const TIPI_STANDARD = ['Riscaldamento', 'Mobilità', 'Andature', 'Velocità', 'Rincorsa', 'Tecnica di salto', 'Pliometria', 'Forza', 'Forza isometrica massima MVC', 'Gara / Test', 'Recupero', 'Ostacoli', 'Reattività', 'Propriocezione', 'Tempo di Reazione'];
 
 /* catalogo delle andature: si apre scegliendo il tipo di blocco "Andature" */
 const ANDATURE_GRUPPI = [
@@ -2434,6 +2434,43 @@ function opzioniForza(selezionato){
   return html;
 }
 
+/* catalogo forza isometrica massima (MVC): cinque esercizi con la descrizione */
+const FORZA_ISO_GRUPPI = [
+  { gruppo: 'Forza isometrica massima MVC', voci: [
+    { nome: 'Pressa isometrica', descrizione: "Spingi i palmi l'uno contro l'altro davanti al petto, mantenendo la tensione." },
+    { nome: 'Wall sit', descrizione: "Schiena al muro e ginocchia piegate a circa 90°, mantieni la posizione 20–60 secondi." },
+    { nome: 'Plank', descrizione: "Mantieni il corpo allineato, appoggiato su gomiti e punte dei piedi, senza lasciare abbassare il bacino." },
+    { nome: 'Split squat isometrico', descrizione: "Tieni la posizione in basso in affondo per 20–60 secondi." },
+    { nome: 'Trazioni isometriche', descrizione: "A metà movimento su una barra alta, tieni fermo il mento o il petto a circa l'altezza della barra." }
+  ]}
+];
+
+function gruppiForzaIso(){ return FORZA_ISO_GRUPPI; }
+
+function voceForzaIso(gruppo, nome){
+  const g = FORZA_ISO_GRUPPI[gruppo - 1];
+  if(!g) return null;
+  return g.voci.filter(v => v.nome === nome)[0] || null;
+}
+
+function opzioniForzaIso(selezionato){
+  let html = '<option value="">— scegli l\'esercizio —</option>';
+  FORZA_ISO_GRUPPI.forEach((g, i) => {
+    html += '<optgroup label="' + esc(g.gruppo) + '">';
+    g.voci.forEach(v => {
+      const valore = (i + 1) + '|' + v.nome;
+      html += '<option value="' + esc(valore) + '"' + (selezionato === valore ? ' selected' : '') + '>' + esc(v.nome) + '</option>';
+    });
+    html += '</optgroup>';
+  });
+  if(selezionato && !FORZA_ISO_GRUPPI.some((g, i) => g.voci.some(v => ((i + 1) + '|' + v.nome) === selezionato))){
+    const parti = String(selezionato).split('|');
+    const nomeFuori = parti.slice(1).join('|') || String(selezionato);
+    html += '<option value="' + esc(selezionato) + '" selected>' + esc(nomeFuori) + '</option>';
+  }
+  return html;
+}
+
 function gruppiPliometria(){ return PLIOMETRIA_GRUPPI; }
 
 /* legge il dosaggio dalla nota: "3–4 × 30 m" -> 4 serie, "30 m" */
@@ -2493,6 +2530,11 @@ function normalizzaDati(d){
   if(!out.tipiStandardV3){
     ['Andature'].forEach(t => { if(out.blockTypes.indexOf(t) === -1) out.blockTypes.push(t); });
     out.tipiStandardV3 = true;
+  }
+
+  if(!out.tipiStandardV4){
+    ['Forza isometrica massima MVC'].forEach(t => { if(out.blockTypes.indexOf(t) === -1) out.blockTypes.push(t); });
+    out.tipiStandardV4 = true;
   }
 
   out.athletes.forEach(a=>{
@@ -2589,6 +2631,11 @@ function nomiCatalogo(tipo){
   const t = String(tipo || '');
   if(/tecnica di salto/i.test(t)){
     return eserciziTecnica('Asta').concat(eserciziTecnica('Alto'));
+  }
+  if(/isometrica/i.test(t)){
+    const out = [];
+    FORZA_ISO_GRUPPI.forEach(g => g.voci.forEach(v => out.push(v.nome)));
+    return out;
   }
   if(/forza/i.test(t)){
     const out = [];
@@ -2798,7 +2845,7 @@ function dettagliBlocco(b){
   if(Array.isArray(b.voci) && b.voci.length){
     const testi = b.voci.map(v => {
       const pezzi = [];
-      if(v.descrizione) return (v.nome || '—') + ' (' + v.descrizione + ')';
+      if(v.descrizione && !/isometrica/i.test(b.tipo || '')) return (v.nome || '—') + ' (' + v.descrizione + ')';
       if(+v.serie > 0) pezzi.push(+v.serie + ' serie');
       if(v.ripetuta) pezzi.push(v.ripetuta);
       return (v.nome || '—') + (pezzi.length ? ' (' + pezzi.join(' · ') + ')' : '');
@@ -2958,8 +3005,16 @@ function dettaglioBlocchiHtml(s){
 }
 
 /* elenco esercizi in HTML, con il pulsante 👁 dove esiste una figura */
+/* il nuovo modulo riusa la foto di un esercizio simile già presente */
+const ALIAS_FOTO_ESERCIZIO = { 'Plank': 'Plank frontale e laterale', 'Split squat isometrico': 'Split squat' };
+function fotoEsercizio(nome){
+  if(!nome) return null;
+  const chiave = String(nome);
+  return FIGURE_FOTO[chiave] || FIGURE_FOTO[ALIAS_FOTO_ESERCIZIO[chiave] || ''] || null;
+}
+
 function haFiguraEsercizio(nome){
-  return !!(nome && (FIGURE_FOTO[nome] || figuraForza(nome)));
+  return !!(nome && (fotoEsercizio(nome) || figuraForza(nome)));
 }
 
 function vociConFigure(b){
@@ -2969,7 +3024,7 @@ function vociConFigure(b){
     const nome = v.nome || '—';
     const extra = [];
     if(v.descrizione) extra.push(v.descrizione);
-    else {
+    if(!v.descrizione || /isometrica/i.test(b.tipo || '')){
       if(+v.serie > 0) extra.push(+v.serie + ' serie');
       if(v.ripetuta) extra.push(v.ripetuta);
       if(v.recupero) extra.push('rec ' + v.recupero);
@@ -3444,7 +3499,8 @@ window.scegliVoceCatalogo = function(sel){
   if(!cont) return;
 
   const tipoBlocco = String(((bloccoEl.querySelector('.b-tipo') || {}).value) || '');
-  const catalogo = /forza/i.test(tipoBlocco) ? 'forza' : (/plio/i.test(tipoBlocco) ? 'plio' : '');
+  const isoBlocco = /isometrica/i.test(tipoBlocco);
+  const catalogo = isoBlocco ? 'iso' : (/forza/i.test(tipoBlocco) ? 'forza' : (/plio/i.test(tipoBlocco) ? 'plio' : ''));
   if(!catalogo) return;
 
   const trs = Array.prototype.slice.call(bloccoEl.querySelectorAll('.andature-riga[data-nome]'));
@@ -3458,7 +3514,7 @@ window.scegliVoceCatalogo = function(sel){
   const parti = String(sel.value || '').split('|');
   const gruppo = +parti[0] || 0;
   const nome = parti.slice(1).join('|');
-  const voce = gruppo ? (catalogo === 'forza' ? voceForza(gruppo, nome) : vocePliometria(gruppo, nome)) : null;
+  const voce = gruppo ? (catalogo === 'iso' ? voceForzaIso(gruppo, nome) : (catalogo === 'forza' ? voceForza(gruppo, nome) : vocePliometria(gruppo, nome))) : null;
 
   const aggiornamento = { nome: nome, gruppo: gruppo };
   if(catalogo === 'plio'){
@@ -3469,6 +3525,11 @@ window.scegliVoceCatalogo = function(sel){
     aggiornamento.obiettivo = '';
     aggiornamento.noteTecnica = '';
   }
+  if(catalogo === 'iso'){
+    aggiornamento.obiettivo = '';
+    aggiornamento.noteTecnica = '';
+    aggiornamento.descrizione = voce ? (voce.descrizione || '') : '';
+  }
 
   blocco.voci[voceIndice] = Object.assign({}, blocco.voci[voceIndice], aggiornamento);
 
@@ -3478,6 +3539,9 @@ window.scegliVoceCatalogo = function(sel){
   if(catalogo === 'forza' && nome){
     const g = FORZA_GRUPPI[gruppo - 1];
     apriFiguraEsercizio(nome, g ? g.gruppo : '');
+  }
+  if(catalogo === 'iso' && nome && fotoEsercizio(nome)){
+    apriFiguraEsercizio(nome, '');
   }
 };
 
@@ -3611,26 +3675,31 @@ function renderBlocchiUI(containerId, blocchi) {
 
     // ---- Andature / Pliometria / Forza: tabella con più esercizi ----
     if(String(b.tipo) === 'Andature' || /plio/i.test(b.tipo) || /forza/i.test(b.tipo)){
+      const iso = /isometrica/i.test(b.tipo);
       const plio = /plio/i.test(b.tipo);
-      const forza = /forza/i.test(b.tipo);
+      const forza = /forza/i.test(b.tipo) && !iso;
       const vociBlocco = Array.isArray(b.voci) ? b.voci : [];
 
       const cellaEsercizio = (v, k) => plio
         ? '<select class="p-plio" onchange="scegliVoceCatalogo(this)" style="width:100%;">' + opzioniPliometria(((v.gruppo || 0) + '|' + (v.nome || ''))) + '</select>'
-        : (forza
-            ? '<select class="p-forza" onchange="scegliVoceCatalogo(this)" style="width:100%;">' + opzioniForza(((v.gruppo || 0) + '|' + (v.nome || ''))) + '</select>'
-            : '<button type="button" onclick="apriAndature(\'' + containerId + '\', ' + i + ', ' + k + ')">' + esc(v.nome || 'scegli l\'esercizio…') + '</button>');
+        : (iso
+            ? '<select class="p-forza" onchange="scegliVoceCatalogo(this)" style="width:100%;">' + opzioniForzaIso(((v.gruppo || 0) + '|' + (v.nome || ''))) + '</select>'
+            : (forza
+                ? '<select class="p-forza" onchange="scegliVoceCatalogo(this)" style="width:100%;">' + opzioniForza(((v.gruppo || 0) + '|' + (v.nome || ''))) + '</select>'
+                : '<button type="button" onclick="apriAndature(\'' + containerId + '\', ' + i + ', ' + k + ')">' + esc(v.nome || 'scegli l\'esercizio…') + '</button>'));
+
 
       const righeNum = Math.max(1, vociBlocco.length);
       const righe = vociBlocco.length ? vociBlocco.map((v, k) => {
-        const gruppo = +(v.gruppo || (plio || forza ? 0 : gruppoAndaturaDi(v.nome))) || 0;
-        const notaTesto = [(v.obiettivo || ''), (v.noteTecnica || '')].filter(Boolean).join(' · ');
+        const gruppo = +(v.gruppo || (plio || forza || iso ? 0 : gruppoAndaturaDi(v.nome))) || 0;
+        const notaTesto = [(v.obiettivo || ''), (v.noteTecnica || ''), (v.descrizione || '')].filter(Boolean).join(' · ');
         const nota = '';
-        const occhio = (forza && v.nome)
-          ? '<button type="button" class="small" title="Vedi la figura" onclick="apriFiguraEsercizio(\'' + String(v.nome).replace(/'/g, "\\'") + '\', \'' + ((FORZA_GRUPPI[(+v.gruppo || 1) - 1] || {}).gruppo || '') + '\')" style="margin:0; padding:5px 7px; background:#f7f9fb; border:1px solid #dbe3ec; font-size:12px;">👁</button>'
+        const gruppoFig = iso ? '' : ((FORZA_GRUPPI[(+v.gruppo || 1) - 1] || {}).gruppo || '');
+        const occhio = ((forza || (iso && fotoEsercizio(v.nome))) && v.nome)
+          ? '<button type="button" class="small" title="Vedi la figura" onclick="apriFiguraEsercizio(\'' + String(v.nome).replace(/'/g, "\\'") + '\', \'' + gruppoFig + '\')" style="margin:0; padding:5px 7px; background:#f7f9fb; border:1px solid #dbe3ec; font-size:12px;">👁</button>'
           : '';
-        const segnaposto = (plio || forza) ? 'm / rip.' : (gruppo === 3 ? 'rip.' : 'metri');
-        return '<tr class="andature-riga" data-nome="' + esc(v.nome || '') + '" data-gruppo="' + gruppo + '" data-obiettivo="' + esc(v.obiettivo || '') + '" data-note="' + esc(v.noteTecnica || '') + '">' +
+        const segnaposto = iso ? '20–60 s' : ((plio || forza) ? 'm / rip.' : (gruppo === 3 ? 'rip.' : 'metri'));
+        return '<tr class="andature-riga" data-nome="' + esc(v.nome || '') + '" data-gruppo="' + gruppo + '" data-obiettivo="' + esc(v.obiettivo || '') + '" data-note="' + esc(v.noteTecnica || '') + '" data-descrizione="' + esc(v.descrizione || '') + '">' +
           (k === 0 ? '<td class="cella-tipo" rowspan="' + righeNum + '" style="width:132px;"><select class="b-tipo" onchange="cambiaTipoBlocco(this)">' + optionsHtml + '</select></td>' : '') +
           '<td class="cella-nome"' + (notaTesto ? ' title="' + esc(notaTesto) + '"' : '') + '><div class="nome-es">' + cellaEsercizio(v, k) + occhio + '<button type="button" class="del" onclick="rimuoviVoceAndatura(\'' + containerId + '\', ' + i + ', ' + k + ')">✕</button></div>' + nota + '</td>' +
           '<td data-etichetta="Serie"><input class="a-serie" type="number" min="1" value="' + (v.serie || '') + '" oninput="updateSummary(\'' + containerId + '\')"></td>' +
@@ -3653,11 +3722,11 @@ function renderBlocchiUI(containerId, blocchi) {
         </div>
         <div class="andature-scroll">
           <table class="andature-table">
-            <thead><tr><th style="width:120px;">Tipo</th><th class="col-nome" style="width:248px;">Esercizio</th><th style="width:54px;">Serie</th><th style="width:76px;">Dist.</th><th style="width:124px;">Recupero</th><th style="width:58px;">RPE</th><th style="width:80px;">Tempo</th></tr></thead>
+            <thead><tr><th style="width:120px;">Tipo</th><th class="col-nome" style="width:248px;">Esercizio</th><th style="width:54px;">Serie</th><th style="width:76px;">${iso ? 'Tenuta' : 'Dist.'}</th><th style="width:124px;">Recupero</th><th style="width:58px;">RPE</th><th style="width:80px;">Tempo</th></tr></thead>
             <tbody>${righe}</tbody>
           </table>
         </div>
-        <button type="button" class="small" onclick="aggiungiVoceElenco('${containerId}', ${i})" style="margin-top:8px; background:#e7f0fa; color:#0d3b66; border:1px solid #cfd8e3; font-size:12px; padding:6px 10px;">＋ Aggiungi ${(plio || forza) ? 'esercizio' : 'andatura'}</button>`;
+        <button type="button" class="small" onclick="aggiungiVoceElenco('${containerId}', ${i})" style="margin-top:8px; background:#e7f0fa; color:#0d3b66; border:1px solid #cfd8e3; font-size:12px; padding:6px 10px;">＋ Aggiungi ${(plio || forza || iso) ? 'esercizio' : 'andatura'}</button>`;
 
       const selA = div.querySelector('.b-tipo');
       if(selA){
@@ -3886,6 +3955,7 @@ function getBlocchiFromUI(containerId) {
           recupero: vval('.a-recupero').trim(),
           obiettivo: f.getAttribute('data-obiettivo') || '',
           noteTecnica: f.getAttribute('data-note') || '',
+          descrizione: f.getAttribute('data-descrizione') || '',
           gruppo: gruppoVoce
         });
       });
@@ -10164,14 +10234,14 @@ function apriFiguraEsercizio(nome, gruppo){
   const sotto = document.getElementById('figuraInfo');
   if(!modal || !corpo) return;
   if(titolo) titolo.textContent = nome || 'Esercizio';
-  const foto = FIGURE_FOTO[nome];
+  const foto = fotoEsercizio(nome);
   if(foto){
     corpo.innerHTML = '<img src="' + foto.dati + '" alt="' + esc(nome) + '" style="width:100%; max-width:300px; border-radius:10px; border:1px solid var(--bordo);">';
   } else {
     corpo.innerHTML = figuraForza(nome, 340, 250) || '<p class="hint" style="margin:0;">Figura non disponibile per questo esercizio.</p>';
   }
   if(sotto){
-    const foto2 = FIGURE_FOTO[nome];
+    const foto2 = fotoEsercizio(nome);
     const fonte = foto2 ? (/wger\.de/.test(foto2.url || '') ? 'wger.de' : 'Wikimedia Commons') : '';
     sotto.textContent = (foto2 ? ('Immagine: ' + fonte + ' · ' + (foto2.autore || 'autore') + ' · ' + (foto2.licenza || 'CC BY-SA')) : (gruppo ? ('Gruppo: ' + gruppo + ' · disegno schematico') : 'Disegno schematico')) + ' · v' + VERSIONE;
   }

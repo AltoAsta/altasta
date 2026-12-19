@@ -3,10 +3,11 @@
    - navigazione: rete prima, cache come riserva (gli aggiornamenti arrivano subito)
    - niente intercettazione delle chiamate a Supabase (altro dominio)
 */
-const CACHE = 'altasta-shell-v4';
+const CACHE = 'altasta-shell-v6';
 const SHELL = [
   './',
   './index.html',
+  './ALTO-ASTA-Manager.html',
   './manifest.webmanifest',
   './icon-192.png',
   './icon-512.png'
@@ -15,7 +16,8 @@ const SHELL = [
 self.addEventListener('install', event => {
   event.waitUntil(
     caches.open(CACHE)
-      .then(c => c.addAll(SHELL))
+      // addAll fallisce se anche un solo file non esiste: aggiungiamo uno per uno
+      .then(c => Promise.all(SHELL.map(u => c.add(u).catch(() => null))))
       .then(() => self.skipWaiting())
   );
 });
@@ -43,7 +45,11 @@ self.addEventListener('fetch', event => {
           caches.open(CACHE).then(c => c.put(req, copia));
           return res;
         })
-        .catch(() => caches.match(req).then(hit => hit || caches.match('./index.html')))
+        .catch(() => caches.match(req).then(hit => {
+          if(hit) return hit;
+          // prima index.html (GitHub), poi il nome del pacchetto PWA
+          return caches.match('./index.html').then(h => h || caches.match('./ALTO-ASTA-Manager.html')).then(h => h || caches.match('./'));
+        }))
     );
     return;
   }
