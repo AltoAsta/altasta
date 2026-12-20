@@ -1,0 +1,67 @@
+name: Supabase keep-alive
+# Chiama tutti e quattro i progetti Supabase due volte a settimana: i progetti
+# del piano gratuito non vanno in pausa dopo 7 giorni di inattività.
+# Crea anche un piccolo commit mensile per tenere attivi i workflow schedulati
+# del repository pubblico (GitHub li disattiva dopo 60 giorni senza attività).
+on:
+  schedule:
+    - cron: '17 6 * * 1,4'
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  ping:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Chiamata di attività ai quattro progetti Supabase
+        run: |
+          set -u
+          falliti=0
+          chiama() {
+            nome="$1"; url="$2"; chiave="$3"; corpo="$4"
+            http=$(curl -s -o /tmp/risposta.txt -w '%{http_code}' -X POST "$url" \
+              -H "apikey: $chiave" \
+              -H "Authorization: Bearer $chiave" \
+              -H 'Content-Type: application/json' \
+              -d "$corpo") || http=000
+            echo "$nome: HTTP $http — $(head -c 80 /tmp/risposta.txt)"
+            if [ "$http" != "200" ]; then falliti=$((falliti+1)); fi
+          }
+          chiama "ALTO & ASTA (massi project)" \
+            "https://fnegaunzycxhkaokabmv.supabase.co/rest/v1/rpc/atleta_accesso" \
+            "sb_publishable_Z6na6FgYiv6Ihi97Tmrhng_hxMv46ZT" \
+            '{"p_codice":"ping","p_pin":"x"}'
+          chiama "Gestione Firewall" \
+            "https://moedlkeqxzjcizsmdrtt.supabase.co/rest/v1/rpc/keepalive_ping" \
+            "sb_publishable_Kn0WqlHP1y1St4M11cjNSA_0NZ5DBRt" \
+            '{}'
+          chiama "Gestione Interventi" \
+            "https://epylpslblfbfzajpixme.supabase.co/rest/v1/rpc/keepalive_ping" \
+            "sb_publishable_-lHgy1H7-X0nc1Z-yibnEA_EtIAH7WI" \
+            '{}'
+          chiama "Gestione Sistemi" \
+            "https://tlrdfjywodehdfwpoibl.supabase.co/rest/v1/rpc/keepalive_ping" \
+            "sb_publishable_GoyqfH1LdI4uPzPY8uabBQ_37gAYY-Z" \
+            '{}'
+          if [ "$falliti" -gt 0 ]; then
+            echo "$falliti progetto/i non raggiunti su 4"
+            exit 1
+          fi
+          echo "Tutti e quattro i progetti hanno risposto 200."
+      - name: Scarica il repository
+        uses: actions/checkout@v4
+      - name: Tiene attivi i workflow (commit una volta al mese)
+        run: |
+          set -e
+          giorno=$(date -u +%-d)
+          if [ "$giorno" -le 7 ]; then
+            mkdir -p .keepalive
+            date -u +"%Y-%m-%d %H:%M UTC" > .keepalive/last-ping.txt
+            if [ -n "$(git status --porcelain .keepalive)" ]; then
+              git config user.name "github-actions[bot]"
+              git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+              git add .keepalive/last-ping.txt
+              git commit -m "chore: keepalive Supabase"
+              git push
+            fi
+          fi
